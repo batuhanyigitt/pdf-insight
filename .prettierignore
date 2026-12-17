@@ -2,5 +2,6 @@ node_modules
 dist
 coverage
 .wrangler
+.plenum
 references
 package-lock.json

@@ -60,7 +60,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, deploy-worker]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -72,6 +72,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Verify the API and Pages origin before publishing
+        env:
+          API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          set -euo pipefail
+          : "${API_URL:?Set VITE_API_URL in repository Actions variables}"
+          origin="https://${GITHUB_REPOSITORY_OWNER,,}.github.io"
+          curl --proto '=https' --fail --silent --show-error --max-time 15 --retry 2 \
+            --header "Origin: $origin" --dump-header "$RUNNER_TEMP/health.headers" \
+            "${API_URL%/}/health" | jq -e '.status == "ok" and .service == "pdf-insight-api"'
+          tr -d '\r' < "$RUNNER_TEMP/health.headers" | grep -Fix "access-control-allow-origin: $origin"
       - id: deployment
         uses: actions/deploy-pages@v5
 

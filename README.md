@@ -387,8 +387,9 @@ Workflow [`ci.yml`](./.github/workflows/ci.yml) przy każdym pushu do `main`:
 
 ```
 quality (lint › format › typecheck › test › bundel Workera)
-  ├─ build (Vite, BASE_PATH=/<repo>/, CSP, 404.html) › deploy (GitHub Pages)
+  ├─ build (Vite, BASE_PATH=/<repo>/, CSP, 404.html)
   └─ deploy-worker (wrangler deploy – tylko gdy są sekrety Cloudflare)
+po obu zadaniach: kontrola /health i CORS › deploy (GitHub Pages)
 ```
 
 Pull requesty przechodzą tylko przez kontrole i build, bez wdrożenia.
@@ -397,7 +398,9 @@ Pull requesty przechodzą tylko przez kontrole i build, bez wdrożenia.
 
 1. _Settings → Pages → Build and deployment → Source:_ **GitHub Actions**.
 2. _Settings → Secrets and variables → Actions → Variables:_ `VITE_API_URL` = adres Workera.
-3. Uruchom workflow ponownie (_Actions → CI/CD → Re-run_), aby build dostał adres API.
+3. Uruchom nowy workflow (_Actions → CI/CD → Run workflow_), aby build dostał adres API.
+   Brak adresu HTTPS, błędna odpowiedź Workera lub brak zgody CORS blokują publikację.
+   Po publikacji sprawdź analizę PDF i eksport JSON. Sam endpoint `/health` nie wywołuje AI.
 
 **Cloudflare Worker** – ręcznie:
 
