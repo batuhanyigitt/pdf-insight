@@ -38,16 +38,16 @@ describe('validatePdfFile', () => {
   });
 
   it('rejects files larger than 10 MB', async () => {
-    const body = PDF_HEADER + 'x'.repeat(LIMITS.maxFileSizeBytes);
+    const body = PDF_HEADER + 'x'.repeat(LIMITS.maxFileSizeBytes - new Blob([PDF_HEADER]).size + 1);
     expect(await validatePdfFile(pdfFile('duzy.pdf', 'application/pdf', body))).toBe(
       'FILE_TOO_LARGE',
     );
   });
 
   it('accepts a file of exactly 10 MB', async () => {
-    const body = PDF_HEADER + 'x'.repeat(LIMITS.maxFileSizeBytes - PDF_HEADER.length - 4);
+    const body = PDF_HEADER + 'x'.repeat(LIMITS.maxFileSizeBytes - new Blob([PDF_HEADER]).size);
     const file = pdfFile('graniczny.pdf', 'application/pdf', body);
-    expect(file.size).toBeLessThanOrEqual(LIMITS.maxFileSizeBytes);
+    expect(file.size).toBe(LIMITS.maxFileSizeBytes);
     expect(await validatePdfFile(file)).toBeNull();
   });
 });

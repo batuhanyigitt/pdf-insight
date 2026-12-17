@@ -39,6 +39,21 @@ describe('extraction JSON Schema', () => {
 
 describe('analyzeDocument', () => {
   it.each([
+    ['INVOICE 2026-83', 'inne', 'faktura'],
+    ['Quarterly sales report', 'faktura', 'raport'],
+    ['Oferta handlowa nr 17', 'inne', 'oferta'],
+    ['Invoice processing agreement', 'umowa', 'umowa'],
+    ['Invoice status report', 'faktura', 'raport'],
+  ])('classifies a confirmed heading %s', async (title, type, expected) => {
+    const provider = new FakeProvider([validExtraction({ type, title })]);
+    const result = await analyzeDocument(
+      contractRequest({ pageCount: 1, pages: [{ pageNumber: 1, text: title + '\nDetails' }] }),
+      { provider, maxCharsPerCall: 50000 },
+    );
+    expect(result.document.type).toBe(expected);
+  });
+
+  it.each([
     ['UMOWA SERWISOWA NR 9\nZałącznik: faktura VAT', 'umowa'],
     ['FAKTURA VAT\nPodstawa płatności: umowa serwisowa nr 9', 'faktura'],
   ])(

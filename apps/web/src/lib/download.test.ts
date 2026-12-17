@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { analysisResultSchema } from '@pdf-insight/shared';
+import { createValidAnalysisResult } from '@pdf-insight/shared/testing';
+import { describe, expect, it, vi } from 'vitest';
 
-import { resultFileName, toPrettyJson } from './download';
+import { downloadJson, resultFileName, toPrettyJson } from './download';
 
 describe('resultFileName', () => {
   it('replaces the .pdf extension', () => {
@@ -22,5 +24,32 @@ describe('resultFileName', () => {
 describe('toPrettyJson', () => {
   it('indents with two spaces and ends with a newline', () => {
     expect(toPrettyJson({ a: 1 })).toBe('{\n  "a": 1\n}\n');
+  });
+});
+
+describe('downloadJson', () => {
+  it('exports the validated Unicode result as a readable JSON attachment', async () => {
+    const result = createValidAnalysisResult();
+    const fileName = resultFileName('Załącznik.pdf');
+    let attachment: Promise<Response> | undefined;
+    const link = {
+      href: '',
+      download: '',
+      click() {
+        attachment = fetch(this.href);
+      },
+      remove: vi.fn(),
+    };
+    vi.stubGlobal('document', { createElement: () => link, body: { append: vi.fn() } });
+    vi.stubGlobal('window', { setTimeout });
+    try {
+      downloadJson(result, fileName);
+      const response = await attachment;
+      expect(link.download).toBe('Załącznik.insight.json');
+      expect(response?.headers.get('Content-Type')).toBe('application/json');
+      expect(analysisResultSchema.parse(await response?.json())).toEqual(result);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

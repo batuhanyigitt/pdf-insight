@@ -8,7 +8,7 @@ import { foldText } from './text';
  */
 // prettier-ignore
 const FUNCTION_WORDS: Record<string, readonly string[]> = {
-  pl: ['i', 'w', 'z', 'na', 'do', 'nie', 'sie', 'jest', 'oraz', 'od', 'za', 'przez', 'dla', 'ze', 'po', 'lub', 'jak', 'to', 'o', 'a', 'co', 'tym', 'tej', 'ktory', 'ktora', 'jego', 'ich', 'przy', 'umowy', 'dni'],
+  pl: ['i', 'w', 'z', 'na', 'do', 'nie', 'sie', 'jest', 'oraz', 'od', 'za', 'przez', 'dla', 'ze', 'po', 'lub', 'jak', 'to', 'o', 'a', 'co', 'tym', 'tej', 'ktory', 'ktora', 'jego', 'ich', 'przy', 'umowy', 'dni', 'oferta', 'oferty', 'oferuje', 'dostawy', 'wynosi'],
   en: ['the', 'and', 'of', 'to', 'in', 'is', 'for', 'on', 'with', 'by', 'that', 'this', 'are', 'be', 'as', 'at', 'from', 'or', 'an', 'will', 'shall', 'which', 'it', 'not', 'has', 'have'],
   de: ['der', 'die', 'und', 'das', 'ist', 'nicht', 'mit', 'den', 'von', 'zu', 'auf', 'fur', 'ein', 'eine', 'dem', 'des', 'im', 'sich', 'auch', 'werden', 'wird', 'oder', 'bei', 'nach'],
   fr: ['le', 'la', 'les', 'et', 'des', 'est', 'une', 'un', 'du', 'que', 'pour', 'dans', 'qui', 'sur', 'par', 'pas', 'au', 'avec', 'sont', 'ce', 'aux', 'ou', 'ne', 'sera'],

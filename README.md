@@ -422,7 +422,7 @@ Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
 
 ## Testy i jakość kodu
 
-- **Vitest – 288 testów** w trzech projektach: `shared` (schematy, walidatory ISO, licznik zdań),
+- **Vitest – 295 testów** w trzech projektach: `shared` (schematy, walidatory ISO, licznik zdań),
   `worker` (routing, CORS, nagłówki bezpieczeństwa, limity żądań i rozmiaru, kody błędów, filtr
   prompt injection z 20 wariantami ataków i przypadkami fałszywych alarmów, wykrywanie języka,
   prompty, ponowienie przy błędnej odpowiedzi, podział na części, weryfikacja kwot i dat,
@@ -437,7 +437,7 @@ Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
 
 | Obszar                         | Wynik                                                                                                                                                                                                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript, ESLint, Vitest     | 0 błędów, 0 ostrzeżeń, 288/288 testów                                                                                                                                                                                                                    |
+| TypeScript, ESLint, Vitest     | 0 błędów, 0 ostrzeżeń, 295/295 testów                                                                                                                                                                                                                    |
 | Zależności                     | `npm audit`: 0 podatności                                                                                                                                                                                                                                |
 | Sekrety                        | brak kluczy w drzewie, w historii Git i w buildzie (skan wzorców kluczy Google, OpenAI, GitHub, Slack, kluczy prywatnych)                                                                                                                                |
 | Odczyt PDF (build produkcyjny) | poprawny komunikat dla: pliku innego niż PDF, pliku > 10 MB, PDF z hasłem, uszkodzonego PDF, pustych stron, zbyt krótkiego tekstu; poprawny odczyt: faktura EN, 60 stron (223 KB żądania), skan bez warstwy tekstowej (OCR), PDF testowy (OCR strony 11) |

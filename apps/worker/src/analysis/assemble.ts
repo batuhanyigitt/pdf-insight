@@ -51,24 +51,14 @@ export function assembleResult(extraction: Extraction, context: AssemblyContext)
       ? null
       : extraction.date;
 
-  // An invoice attached to a contract can mislead the classifier. Require independent
-  // confirmation from both the title and an opening heading before overriding the type.
-  const title = extraction.title?.trim().toLowerCase();
-  const contractHeading =
-    extraction.type === 'faktura' &&
-    title !== undefined &&
-    /^(umowa|contract|agreement)\s/u.test(title) &&
-    context.sourceText
-      .slice(0, 500)
-      .split('\n')
-      .some((line) => line.trim().toLowerCase() === title);
+  const type = confirmedHeadingType(extraction.title, context.sourceText) ?? extraction.type;
 
   return analysisResultSchema.parse({
     document: {
       fileName: context.fileName,
       pages: context.pageCount,
       language,
-      type: contractHeading ? 'umowa' : extraction.type,
+      type,
       title: extraction.title,
       date: documentDate,
     },
@@ -107,4 +97,29 @@ function dedupeBy<T>(items: readonly T[], key: (item: T) => string): T[] {
     seen.add(value);
     return true;
   });
+}
+
+// Accept a classification hint only when the extracted title matches an opening line.
+// Check report titles before invoices so "Invoice status report" stays a report.
+function confirmedHeadingType(title: string | null, source: string): Extraction['type'] | null {
+  const heading = title?.trim().toLowerCase();
+  if (
+    !heading ||
+    !source
+      .slice(0, 500)
+      .split('\n')
+      .some((line) => line.trim().toLowerCase() === heading)
+  ) {
+    return null;
+  }
+  if (/\breport(?:\s+\d{4})?$|^raport\b/u.test(heading)) return 'raport';
+  if (/^(?:umowa|contract|agreement)\b|\b(?:agreement|contract)$/u.test(heading)) return 'umowa';
+  if (
+    /^(?:tax invoice|invoice|faktura)(?:\s+vat)?(?:\s*(?:no\.?|nr|#|:)?\s*\d[\w./-]*)?$/u.test(
+      heading,
+    )
+  )
+    return 'faktura';
+  if (/^oferta(?:\s+handlowa)?(?:\s+nr\s+\S+)?$/u.test(heading)) return 'oferta';
+  return null;
 }

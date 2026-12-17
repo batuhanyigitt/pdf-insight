@@ -16,6 +16,12 @@ const GERMAN =
   'Einführung des Systems verantwortlich und die Zahlung erfolgt nach der Abnahme mit einer Frist von 14 Tagen.';
 
 describe('detectLanguage', () => {
+  it('identifies a short Polish offer without diacritics', () => {
+    const text =
+      'OFERTA HANDLOWA NR 17. Data oferty: 12.10.2026. Firma Atlas oferuje dostarczenie 10 biurek. Oferta jest skierowana do firmy Rondo i obejmuje transport oraz montaz. Cena za komplet to 6800 PLN netto. Termin dostawy wynosi 14 dni. Oferta jest wazna do 31.10.2026.';
+    expect(detectLanguage(text).code).toBe('pl');
+  });
+
   it('detects Polish', () => {
     expect(detectLanguage(POLISH)).toEqual({ code: 'pl', confident: true });
   });
