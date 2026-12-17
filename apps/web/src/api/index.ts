@@ -6,7 +6,7 @@ import { apiClient, type ApiClient } from './client';
  * `import.meta.env.DEV` is false in production builds, so this branch and the demo
  * module are removed from the bundle.
  */
-export const isDemoMode = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true';
+export const isDemoMode = import.meta.env.DEV && import.meta.env.MODE === 'demo';
 
 const demoClient: ApiClient = {
   async analyze(request, signal) {
