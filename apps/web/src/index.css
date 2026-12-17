@@ -1,30 +1,121 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 @import 'tailwindcss';
 
+/*
+ * Design tokens. Concept: a document on a desk, read with a lime highlighter.
+ * Lime is reserved for highlighting what the analysis found and for the primary action;
+ * it is never used for text on white (contrast), only as a fill behind charcoal ink.
+ */
 @theme {
-  /* System fonts: no third-party font requests, fast first paint. */
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
 
-  /* Semantic brand scale; every text use meets WCAG AA contrast on white. */
-  --color-brand-50: var(--color-indigo-50);
-  --color-brand-100: var(--color-indigo-100);
-  --color-brand-600: var(--color-indigo-600);
-  --color-brand-700: var(--color-indigo-700);
-  --color-brand-800: var(--color-indigo-800);
+  --color-desk: #f2f3ef;
+  --color-paper: #ffffff;
+  --color-ink: #1d2025;
+  --color-ink-soft: #3c4148;
+  --color-graphite: #5f656e;
+  --color-rule: #e1e3dd;
+  --color-rule-strong: #c9cdc5;
+  --color-marker: #d2f53c;
+  --color-marker-strong: #b9dd1f;
+  --color-marker-soft: #f1fbcc;
+  --color-marker-deep: #4f6b06;
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-caution: #8a3a0b;
+  --color-caution-soft: #fff7e8;
+  --color-code: #1d2025;
+
+  --shadow-paper: 0 1px 0 rgb(29 32 37 / 0.04), 0 14px 34px -18px rgb(29 32 37 / 0.28);
+  --shadow-lift: 0 2px 0 rgb(29 32 37 / 0.05), 0 24px 48px -20px rgb(29 32 37 / 0.38);
+
+  --animate-marker-sweep: marker-sweep 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both;
+
+  @keyframes marker-sweep {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
 }
 
 @layer base {
   html {
     color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+    @apply bg-desk font-sans text-ink antialiased;
+    font-feature-settings: 'kern', 'liga';
   }
 
-  /* Visible focus for keyboard users on every interactive element. */
+  /* Visible focus for keyboard users: charcoal ring, readable on white and on lime. */
   :focus-visible {
-    outline: 2px solid var(--color-brand-600);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Headings that receive focus programmatically (results, errors) need no ring. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--color-marker);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* Headings use the expanded width of Archivo; body text stays at normal width. */
+  .type-display {
+    font-stretch: 118%;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .type-heading {
+    font-stretch: 112%;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  /* Highlighter stroke behind a phrase: lower two-thirds of the line, like a real marker. */
+  .marker {
+    background-image: linear-gradient(
+      to bottom,
+      transparent 32%,
+      var(--color-marker) 32%,
+      var(--color-marker) 90%,
+      transparent 90%
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding-inline: 0.12em;
+    margin-inline: -0.12em;
+  }
+
+  .marker-sweep {
+    animation: var(--animate-marker-sweep);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
   }
 }

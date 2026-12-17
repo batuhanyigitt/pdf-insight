@@ -52,6 +52,10 @@ export default defineConfig(
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Scrollable regions (JSON viewer, page text) must be reachable with the keyboard.
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel', 'region'] }],
+    },
   },
 
   {

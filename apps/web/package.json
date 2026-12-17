@@ -11,6 +11,8 @@
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@pdf-insight/shared": "^0.1.0",
     "lucide-react": "^1.94.0",
     "pdfjs-dist": "^6.5.438",
