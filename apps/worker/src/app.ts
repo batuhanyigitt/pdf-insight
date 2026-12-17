@@ -3,22 +3,18 @@ import { API_ROUTES } from '@pdf-insight/shared';
 import type { Env } from './env';
 import { corsHeaders, isOriginAllowed, parseAllowedOrigins } from './http/cors';
 import { errorResponse, withHeaders } from './http/responses';
-import { handleAnalyze } from './routes/analyze';
+import { handleAnalyze, type AnalyzeOptions } from './routes/analyze';
 import { handleHealth } from './routes/health';
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    try {
-      return await handleRequest(request, env);
-    } catch (error) {
-      // Log the error type only: messages may echo parts of the request (document text).
-      console.error('Unhandled error', error instanceof Error ? error.name : typeof error);
-      return errorResponse('INTERNAL_ERROR');
-    }
-  },
-} satisfies ExportedHandler<Env>;
-
-async function handleRequest(request: Request, env: Env): Promise<Response> {
+/**
+ * Routes a request. Separated from the Worker entry point so tests can inject a fake
+ * fetch for the LLM provider.
+ */
+export async function handleRequest(
+  request: Request,
+  env: Env,
+  options: AnalyzeOptions = {},
+): Promise<Response> {
   const origin = request.headers.get('Origin');
   const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS);
 
@@ -32,11 +28,16 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       : new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
 
-  const response = await route(request, origin !== null);
+  const response = await route(request, env, origin !== null, options);
   return origin === null ? response : withHeaders(response, corsHeaders(origin));
 }
 
-async function route(request: Request, hasAllowedOrigin: boolean): Promise<Response> {
+async function route(
+  request: Request,
+  env: Env,
+  hasAllowedOrigin: boolean,
+  options: AnalyzeOptions,
+): Promise<Response> {
   const { pathname } = new URL(request.url);
 
   switch (pathname) {
@@ -53,7 +54,7 @@ async function route(request: Request, hasAllowedOrigin: boolean): Promise<Respo
       if (!hasAllowedOrigin) {
         return errorResponse('ORIGIN_NOT_ALLOWED');
       }
-      return handleAnalyze(request);
+      return handleAnalyze(request, env, options);
 
     default:
       return errorResponse('NOT_FOUND');

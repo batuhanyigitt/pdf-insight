@@ -12,6 +12,30 @@
   "vars": {
     // Comma-separated origins allowed by CORS: GitHub Pages and local Vite (dev, preview).
     "ALLOWED_ORIGINS": "https://batuhanyigitt.github.io,http://localhost:5173,http://localhost:4173",
+    // LLM provider: "gemini" (recommended), "openai" (any OpenAI-compatible API) or "workers-ai".
+    "LLM_PROVIDER": "gemini",
+    "LLM_MODEL": "gemini-3.5-flash-lite",
+    // Only for LLM_PROVIDER "openai", e.g. "https://api.mistral.ai/v1".
+    // "LLM_BASE_URL": "https://api.openai.com/v1",
   },
-  // Secrets are never stored here. Set them with: npx wrangler secret put LLM_API_KEY
+  // Secrets are never stored here. Set the provider key with:
+  //   npx wrangler secret put LLM_API_KEY
+  // and for local development put it in apps/worker/.dev.vars (git-ignored).
+
+  // Rate limits (brief: "Limit żądań"): per client IP and one shared by all clients.
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER_IP",
+      "namespace_id": "4201",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "RATE_LIMITER_GLOBAL",
+      "namespace_id": "4202",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+
+  // Only for LLM_PROVIDER "workers-ai" (no API key needed). Uncomment to enable:
+  // "ai": { "binding": "AI" },
 }

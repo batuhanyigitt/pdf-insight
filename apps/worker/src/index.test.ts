@@ -117,7 +117,7 @@ describe('POST /analyze', () => {
     expect(await errorCode(response)).toBe('TEXT_TOO_LONG');
   });
 
-  it('accepts a valid request and reports that AI is not configured yet', async () => {
+  it('reports AI_NOT_CONFIGURED for a valid request when no provider key is set', async () => {
     const response = await postAnalyze(JSON.stringify(createValidAnalyzeRequest()));
     expect(response.status).toBe(503);
     expect(await errorCode(response)).toBe('AI_NOT_CONFIGURED');
