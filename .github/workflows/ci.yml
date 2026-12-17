@@ -50,6 +50,9 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Public Worker URL, set under Settings > Secrets and variables > Actions > Variables.
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_REPOSITORY_URL: https://github.com/${{ github.repository }}
+      # GitHub Pages serves 404.html for unknown paths; the SPA handles them itself.
+      - run: cp apps/web/dist/index.html apps/web/dist/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist
@@ -71,3 +74,41 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  deploy-worker:
+    name: Deploy Worker to Cloudflare
+    # Runs only on main and only when the Cloudflare secrets exist, so forks and the first
+    # push before configuration do not fail.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: quality
+    runs-on: ubuntu-latest
+    concurrency:
+      group: cloudflare-worker
+      cancel-in-progress: false
+    env:
+      # Settings > Secrets and variables > Actions > Secrets. Never committed.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Optional: when set, the Worker secret is refreshed on every deploy.
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Skip when Cloudflare is not configured
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set; the Worker was not deployed."
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/checkout@v7
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm ci
+      - name: Deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm run deploy -w @pdf-insight/worker
+      - name: Sync the LLM key (optional)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.LLM_API_KEY != ''
+        working-directory: apps/worker
+        run: printf '%s' "$LLM_API_KEY" | npx wrangler secret put LLM_API_KEY
