@@ -1,6 +1,6 @@
 # PDF Insight
 
-[![CI/CD](https://github.com/batuhanyigitt/yeni/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhanyigitt/yeni/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/batuhanyigitt/pdf-insight/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhanyigitt/pdf-insight/actions/workflows/ci.yml)
 
 Aplikacja webowa, która wczytuje plik PDF, tworzy jego krótkie podsumowanie i zamienia treść
 w uporządkowane dane JSON. Frontend działa na GitHub Pages, a wywołania AI przechodzą przez
@@ -10,8 +10,8 @@ Wszystkie punkty MUST, SHOULD i COULD z briefu są zaimplementowane (F-01–F-10
 wymaga skonfigurowanego dostawcy AI – zob. [Konfiguracja dostawcy AI](#konfiguracja-dostawcy-ai);
 bez klucza interfejs można przejrzeć w [trybie demonstracyjnym](#tryb-demonstracyjny).
 
-- **Demo:** <https://batuhanyigitt.github.io/yeni/>
-- **Repozytorium:** <https://github.com/batuhanyigitt/yeni>
+- **Demo:** <https://batuhanyigitt.github.io/pdf-insight/>
+- **Repozytorium:** <https://github.com/batuhanyigitt/pdf-insight>
 - **Praca z AI:** [AI_LOG.md](./AI_LOG.md)
 
 ![Widok wyników analizy: podgląd dokumentu po lewej, podsumowanie i dane po prawej](./docs/screenshot.png)

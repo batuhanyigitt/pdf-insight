@@ -24,7 +24,7 @@ export function resolveApiBaseUrl(
 }
 
 /** Fallback for local builds; CI passes the repository it builds from (VITE_REPOSITORY_URL). */
-export const DEFAULT_REPOSITORY_URL = 'https://github.com/batuhanyigitt/yeni';
+export const DEFAULT_REPOSITORY_URL = 'https://github.com/batuhanyigitt/pdf-insight';
 
 export function resolveRepositoryUrl(rawValue: string | undefined): string {
   const parsed = z
