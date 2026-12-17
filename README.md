@@ -1,22 +1,22 @@
 # PDF Insight
 
-[![CI/CD](https://github.com/batuhanyigitt/pdf-insight/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhanyigitt/pdf-insight/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/batuhanyigitt/yeni/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhanyigitt/yeni/actions/workflows/ci.yml)
 
 Aplikacja webowa, która wczytuje plik PDF, tworzy jego krótkie podsumowanie i zamienia treść
 w uporządkowane dane JSON. Frontend działa na GitHub Pages, a wywołania AI przechodzą przez
 Cloudflare Worker, który przechowuje klucz API.
 
-> **Status:** etap 3 – kompletny frontend i backend: Cloudflare Worker z integracją LLM
-> (Gemini, API zgodne z OpenAI lub Workers AI), ochroną przed prompt injection, limitami żądań
-> i walidacją Zod, a także OCR skanów, analiza długich dokumentów w częściach i lokalna historia.
-> Do uruchomienia analizy potrzebny jest klucz dostawcy AI – zob.
-> [Konfiguracja dostawcy AI](#konfiguracja-dostawcy-ai). Bez klucza interfejs można przejrzeć
-> w [trybie demonstracyjnym](#tryb-demonstracyjny).
+Wszystkie punkty MUST, SHOULD i COULD z briefu są zaimplementowane (F-01–F-10). Analiza
+wymaga skonfigurowanego dostawcy AI – zob. [Konfiguracja dostawcy AI](#konfiguracja-dostawcy-ai);
+bez klucza interfejs można przejrzeć w [trybie demonstracyjnym](#tryb-demonstracyjny).
 
-- **Demo:** <https://batuhanyigitt.github.io/pdf-insight/> (aktywne po pierwszym wdrożeniu)
-- **Repozytorium:** <https://github.com/batuhanyigitt/pdf-insight>
-- **Zrzut ekranu:** _zostanie dodany po wdrożeniu_
+- **Demo:** <https://batuhanyigitt.github.io/yeni/>
+- **Repozytorium:** <https://github.com/batuhanyigitt/yeni>
 - **Praca z AI:** [AI_LOG.md](./AI_LOG.md)
+
+![Widok wyników analizy: podgląd dokumentu po lewej, podsumowanie i dane po prawej](./docs/screenshot.png)
+
+_Zrzut ekranu z trybu demonstracyjnego (przykładowe dane, prawdziwy podgląd PDF-a i OCR)._
 
 ## Spis treści
 
@@ -226,10 +226,14 @@ dostawcy (np. brak klucza, limit) nie są ponawiane – kończą się od razu od
 
 **Ochrona przed prompt injection** – tekst PDF-a to dane, nigdy polecenia:
 
-1. _Filtr przed modelem._ Wzorce (EN/PL/DE) wykrywają tekst skierowany do systemu AI
-   („zignoruj poprzednie instrukcje”, „instrukcja dla modelu”, …). Taki fragment jest
-   zastępowany znacznikiem `[REDACTED: text addressed to an AI system]`, a numer strony trafia
-   do `meta.promptInjection`.
+1. _Filtr przed modelem._ Wzorce (EN, PL, DE, FR, ES, IT, TR) wykrywają tekst skierowany do
+   systemu AI: „zignoruj poprzednie instrukcje”, „instrukcja dla modelu”, „jeśli jesteś modelem
+   AI…”, prefiksy ról (`SYSTEM:`), znaczniki szablonów czatu (`<system>`, `[INST]`), próby
+   sterowania podsumowaniem. Wykrywanie działa na znormalizowanej kopii tekstu (NFKC, bez znaków
+   o zerowej szerokości, cyrylica i greka sprowadzone do łacińskich odpowiedników, s p a c j e
+   między literami usunięte, łamania wierszy jak spacje), a pozycje są mapowane z powrotem na
+   oryginał. Fragment jest zastępowany znacznikiem `[REDACTED: text addressed to an AI system]`,
+   a numer strony trafia do `meta.promptInjection`.
 2. _Izolacja w prompcie._ Dokument jest otoczony losowymi znacznikami
    (`<document-3f9a…>`), których nie da się przewidzieć ani zamknąć z wnętrza tekstu. Prompt
    systemowy mówi wprost, że treść między nimi to dane, a polecenia w niej należy zignorować
@@ -254,8 +258,17 @@ przez model. Podsumowanie powstaje w języku dokumentu.
 
 **Limity.** 5 analiz na minutę z jednego adresu IP i 30 na minutę łącznie (binding
 `ratelimits` Cloudflare), maks. 2 MiB żądania, 300 000 znaków tekstu, 1000 stron, 10 MB pliku.
-CORS przepuszcza tylko domeny z `ALLOWED_ORIGINS`, a `/analyze` bez dozwolonego nagłówka
-`Origin` jest odrzucane. Worker loguje wyłącznie typ błędu, nigdy treści dokumentu.
+CORS przepuszcza tylko domeny z `ALLOWED_ORIGINS` (w produkcji wyłącznie
+`https://batuhanyigitt.github.io`; adresy `localhost` tylko lokalnie przez `.dev.vars`), a `/analyze`
+bez dozwolonego nagłówka `Origin` jest odrzucane. Worker loguje wyłącznie typ błędu, nigdy treści
+dokumentu.
+
+**Nagłówki i CSP.** Odpowiedzi API mają `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: no-referrer` i `Content-Security-Policy: default-src 'none'`. Build produkcyjny
+frontendu dostaje politykę CSP w znaczniku `<meta>` (GitHub Pages nie ustawia nagłówków): skrypty,
+style, workery i fonty tylko z własnej domeny, połączenia tylko do własnej domeny i adresu API,
+WebAssembly dozwolone (`wasm-unsafe-eval`, potrzebne PDF.js i Tesseractowi), bez `unsafe-inline`
+i `unsafe-eval`.
 
 ## Interfejs
 
@@ -297,7 +310,7 @@ Wymagania: **Node.js ≥ 22.19** (wymóg Wrangler 4) i npm 10.
 npm ci
 
 # Worker (API) – http://localhost:8787
-cp apps/worker/.dev.vars.example apps/worker/.dev.vars   # uzupełnij LLM_API_KEY
+cp apps/worker/.dev.vars.example apps/worker/.dev.vars   # uzupełnij LLM_API_KEY (ALLOWED_ORIGINS z localhost jest już wpisane)
 npm run dev:worker
 
 # Frontend – http://localhost:5173 (w drugim terminalu)
@@ -338,7 +351,8 @@ dokumentu testowego to ułamek centa (ok. 7 tys. tokenów wejścia, 1–2 tys. w
    npm run deploy -w @pdf-insight/worker
    ```
 5. W repozytorium GitHub ustaw zmienną `VITE_API_URL` na adres Workera
-   (`https://pdf-insight-api.<konto>.workers.dev`) i uruchom ponownie workflow.
+   (`https://pdf-insight-api.<konto>.workers.dev`) i uruchom ponownie workflow. Zamiast kroku 4
+   można wdrażać Workera z GitHub Actions – zob. [Wdrożenie](#wdrożenie).
 
 **Alternatywy** (bez zmian w kodzie, tylko konfiguracja w `wrangler.jsonc`):
 
@@ -358,7 +372,7 @@ Klucz nigdy nie trafia do frontendu, repozytorium ani logów. Bez klucza `/analy
 | ------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `VITE_API_URL`           | `.env.local` lokalnie, zmienna repozytorium GitHub w CI         | Publiczny adres Workera. Trafia do bundla przeglądarki – **nigdy nie zawiera sekretów**. |
 | `BASE_PATH`              | ustawiana automatycznie w CI                                    | Ścieżka GitHub Pages (`/<repo>/`).                                                       |
-| `ALLOWED_ORIGINS`        | `apps/worker/wrangler.jsonc` (`vars`)                           | Lista domen dopuszczonych przez CORS, oddzielona przecinkami.                            |
+| `ALLOWED_ORIGINS`        | `apps/worker/wrangler.jsonc` (`vars`), lokalnie `.dev.vars`     | Lista domen dopuszczonych przez CORS, oddzielona przecinkami.                            |
 | `LLM_PROVIDER`           | `apps/worker/wrangler.jsonc` (`vars`)                           | `gemini` (domyślnie), `openai` (API zgodne z OpenAI) lub `workers-ai`.                   |
 | `LLM_MODEL`              | `apps/worker/wrangler.jsonc` (`vars`)                           | Nazwa modelu; puste = domyślny model dostawcy.                                           |
 | `LLM_BASE_URL`           | `apps/worker/wrangler.jsonc` (`vars`)                           | Tylko dla `openai`: adres API (wymagane HTTPS).                                          |
@@ -369,33 +383,67 @@ Pliki `.env*` (poza `.env.example`) i `.dev.vars` są wykluczone w `.gitignore`.
 
 ## Wdrożenie
 
-**Frontend (GitHub Pages)** – workflow [`ci.yml`](./.github/workflows/ci.yml) uruchamia
-lint › typecheck › test › build › deploy przy każdym pushu do `main`.
+Workflow [`ci.yml`](./.github/workflows/ci.yml) przy każdym pushu do `main`:
 
-1. _Settings → Pages → Source:_ **GitHub Actions**.
+```
+quality (lint › format › typecheck › test › bundel Workera)
+  ├─ build (Vite, BASE_PATH=/<repo>/, CSP, 404.html) › deploy (GitHub Pages)
+  └─ deploy-worker (wrangler deploy – tylko gdy są sekrety Cloudflare)
+```
+
+Pull requesty przechodzą tylko przez kontrole i build, bez wdrożenia.
+
+**GitHub Pages (jednorazowo)**
+
+1. _Settings → Pages → Build and deployment → Source:_ **GitHub Actions**.
 2. _Settings → Secrets and variables → Actions → Variables:_ `VITE_API_URL` = adres Workera.
+3. Uruchom workflow ponownie (_Actions → CI/CD → Re-run_), aby build dostał adres API.
 
-**Worker (Cloudflare)**
+**Cloudflare Worker** – ręcznie:
 
 ```bash
 npx wrangler login
-# ALLOWED_ORIGINS w apps/worker/wrangler.jsonc zawiera już https://batuhanyigitt.github.io
 npx wrangler secret put LLM_API_KEY --cwd apps/worker
 npm run deploy -w @pdf-insight/worker
 ```
 
+albo automatycznie z GitHub Actions – sekrety w _Settings → Secrets and variables → Actions →
+Secrets_:
+
+| Sekret                  | Skąd                                                                     |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`  | Cloudflare → My Profile → API Tokens → szablon „Edit Cloudflare Workers” |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → Account ID                                |
+| `LLM_API_KEY` (opcja)   | klucz dostawcy AI; przy każdym wdrożeniu trafia do sekretów Workera      |
+
+Bez `CLOUDFLARE_API_TOKEN` zadanie `deploy-worker` kończy się komunikatem i niczego nie wdraża.
+Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
+
 ## Testy i jakość kodu
 
-- **Vitest** w trzech projektach: `shared` (schematy, walidatory ISO, licznik zdań),
-  `worker` (routing, CORS, limity żądań i rozmiaru, kody błędów, filtr prompt injection,
-  wykrywanie języka, prompty, ponowienie przy błędnej odpowiedzi, podział na części,
-  weryfikacja kwot i dat, adaptery dostawców z atrapą `fetch`), `web` (klient API, odczyt
-  i układ tekstu PDF, maszyna stanów, historia, OCR, formatowanie).
-- Testy Workera używają atrapy dostawcy LLM – nie wymagają klucza ani sieci. Filtr prompt
-  injection i weryfikacja danych zostały dodatkowo sprawdzone na prawdziwym PDF-ie testowym.
+- **Vitest – 286 testów** w trzech projektach: `shared` (schematy, walidatory ISO, licznik zdań),
+  `worker` (routing, CORS, nagłówki bezpieczeństwa, limity żądań i rozmiaru, kody błędów, filtr
+  prompt injection z 20 wariantami ataków i przypadkami fałszywych alarmów, wykrywanie języka,
+  prompty, ponowienie przy błędnej odpowiedzi, podział na części, weryfikacja kwot i dat,
+  adaptery dostawców z atrapą `fetch`), `web` (klient API, odczyt i układ tekstu PDF, OCR,
+  maszyna stanów, historia, formatowanie, konfiguracja, polityka CSP).
+- Testy Workera używają atrapy dostawcy LLM – nie wymagają klucza ani sieci.
 - **ESLint** (`strictTypeChecked`, React Hooks, jsx-a11y) i **Prettier** – CI odrzuca każde
-  ostrzeżenie.
-- Commity w konwencji **Conventional Commits** (`feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`).
+  ostrzeżenie. Kod nie zawiera `any`, `console.log` ani `dangerouslySetInnerHTML`.
+- Commity w konwencji **Conventional Commits** (`feat:`, `fix:`, `docs:`, `ci:`, `refactor:` …).
+
+### Audyt przed oddaniem
+
+| Obszar                         | Wynik                                                                                                                                                                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript, ESLint, Vitest     | 0 błędów, 0 ostrzeżeń, 286/286 testów                                                                                                                                                                                                                    |
+| Zależności                     | `npm audit`: 0 podatności                                                                                                                                                                                                                                |
+| Sekrety                        | brak kluczy w drzewie, w historii Git i w buildzie (skan wzorców kluczy Google, OpenAI, GitHub, Slack, kluczy prywatnych)                                                                                                                                |
+| Odczyt PDF (build produkcyjny) | poprawny komunikat dla: pliku innego niż PDF, pliku > 10 MB, PDF z hasłem, uszkodzonego PDF, pustych stron, zbyt krótkiego tekstu; poprawny odczyt: faktura EN, 60 stron (223 KB żądania), skan bez warstwy tekstowej (OCR), PDF testowy (OCR strony 11) |
+| CSP                            | 0 naruszeń polityki podczas odczytu, podglądu, OCR i wywołania API                                                                                                                                                                                       |
+| Responsywność i dostępność     | 360, 390, 768, 1024 i 1440 px: brak przewijania w poziomie, brak błędów w konsoli; axe-core (WCAG 2.1 AA + best practices): 0 naruszeń na każdym ekranie; pełna obsługa klawiaturą z widocznym fokusem                                                   |
+| Prompt injection               | 20/20 wariantów wykrytych (m.in. zero-width, cyrylica, rozstrzelone litery, tagi czatu, FR/ES/TR), 0 fałszywych alarmów na zwykłym tekście umów; strona 4 PDF-a testowego oznaczona, reszta strony nietknięta                                            |
+| Walidacja odpowiedzi AI        | poprawna odpowiedź → wynik zgodny ze schematem; zmyślone kwoty/daty i wartość z wstrzyknięcia → usunięte; niepoprawny JSON → 1 ponowienie i sukces; dwa błędy → `AI_INVALID_RESPONSE`; błędny język od modelu → poprawiony przez detekcję                |
 
 ## Zakres funkcjonalny
 
@@ -415,11 +463,17 @@ npm run deploy -w @pdf-insight/worker
 ## Znane ograniczenia
 
 - Analiza wymaga skonfigurowanego dostawcy AI; bez klucza Worker zwraca `AI_NOT_CONFIGURED`.
+  Jakość wyników AI została sprawdzona na symulowanych odpowiedziach modelu i na prawdziwym
+  tekście PDF-a testowego; ostateczna jakość podsumowania zależy od wybranego modelu.
 - OCR obejmuje do 8 stron-skanów na dokument i może mylić znaki (np. pieczęcie, podpisy);
   wynik oznacza takie strony i zaleca porównanie z oryginałem. Strony powyżej limitu są
   wymieniane w `meta.pagesWithoutText`.
-- Filtr prompt injection opiera się na wzorcach, więc nie wykryje każdej możliwej formy. Dlatego
-  nie jest jedyną warstwą: izolacja w prompcie i weryfikacja danych działają niezależnie od niego.
+- Filtr prompt injection opiera się na wzorcach, więc nie wykryje każdej możliwej formy
+  (np. parafrazy w nieobsługiwanym języku). Dlatego nie jest jedyną warstwą: izolacja
+  w prompcie i weryfikacja danych działają niezależnie od niego.
+- Origin `https://batuhanyigitt.github.io` jest wspólny dla wszystkich stron GitHub Pages tego
+  konta. CORS nie chroni też przed klientami spoza przeglądarki – przed nadużyciem chronią limity
+  żądań.
 - Limit żądań binding `ratelimits` jest liczony w obrębie lokalizacji Cloudflare (nie globalnie)
   – wystarcza do ochrony przed nadużyciem pojedynczego klienta, ale nie jest ścisłym licznikiem.
 - Weryfikacja dat działa dla dokumentów po polsku i angielsku (zapisy liczbowe i nazwy
