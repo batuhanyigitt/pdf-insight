@@ -94,3 +94,16 @@ export function formatList(items: readonly (string | number)[]): string {
   }
   return `${values.slice(0, -1).join(', ')} i ${values.at(-1) ?? ''}`;
 }
+
+const savedAtFormat = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** "17 gru 2026, 15:42" in the viewer's time zone: when a result was saved to the history. */
+export function formatSavedAt(isoDateTime: string): string {
+  return savedAtFormat.format(new Date(isoDateTime));
+}

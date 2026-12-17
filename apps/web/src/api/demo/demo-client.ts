@@ -36,6 +36,7 @@ export async function analyzeWithDemo(
       pagesWithoutText: request.pages
         .filter((page) => page.text.trim().length === 0)
         .map((page) => page.pageNumber),
+      ocrPages: request.ocrPages ?? [],
     },
   });
 }

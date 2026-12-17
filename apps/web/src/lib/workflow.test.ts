@@ -17,6 +17,7 @@ const document: ExtractedDocument = {
     { pageNumber: 2, text: '' },
   ],
   pagesWithoutText: [2],
+  ocrPages: [],
   characterCount: 5,
 };
 
@@ -28,7 +29,7 @@ describe('workflowReducer', () => {
   it('goes from reading through analysis to a result', () => {
     const state = run(
       { type: 'readingStarted', file },
-      { type: 'readingProgressed', current: 1, total: 2 },
+      { type: 'readingProgressed', phase: 'text', current: 1, total: 2 },
       { type: 'analysisStarted', document, startedAt: 0 },
       { type: 'analysisSucceeded', result: createValidAnalysisResult() },
     );
@@ -38,9 +39,12 @@ describe('workflowReducer', () => {
   it('tracks reading progress', () => {
     const state = run(
       { type: 'readingStarted', file },
-      { type: 'readingProgressed', current: 3, total: 12 },
+      { type: 'readingProgressed', phase: 'ocr', current: 1, total: 2 },
     );
-    expect(state).toMatchObject({ status: 'reading', progress: { current: 3, total: 12 } });
+    expect(state).toMatchObject({
+      status: 'reading',
+      progress: { phase: 'ocr', current: 1, total: 2 },
+    });
   });
 
   it('keeps the document when the analysis fails, so it can be retried', () => {
@@ -85,6 +89,17 @@ describe('workflowReducer', () => {
   it('ignores events that do not belong to the current state', () => {
     const idle = run({ type: 'analysisSucceeded', result: createValidAnalysisResult() });
     expect(idle).toBe(initialWorkflowState);
+  });
+
+  it('opens a result from the history', () => {
+    const entry = {
+      id: '1',
+      savedAt: '2026-12-17T10:00:00.000Z',
+      fileName: 'umowa.pdf',
+      fileSize: 1,
+      result: createValidAnalysisResult(),
+    };
+    expect(run({ type: 'historyOpened', entry })).toEqual({ status: 'archived', entry });
   });
 
   it('returns to the start screen on reset', () => {

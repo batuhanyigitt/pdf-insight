@@ -16,19 +16,42 @@ export function ResultsView({ result }: { readonly result: AnalysisResult }) {
   const download = () => {
     downloadJson(result, resultFileName(result.document.fileName));
   };
-  const { pagesWithoutText, truncated } = result.meta;
+  const { pagesWithoutText, truncated, ocrPages, promptInjection, chunks } = result.meta;
+  const notices = [
+    promptInjection.detected && {
+      key: 'injection',
+      tone: 'caution' as const,
+      text:
+        promptInjection.pages.length > 0
+          ? pl.results.promptInjection(promptInjection.pages)
+          : pl.results.promptInjectionUnlocated,
+    },
+    ocrPages.length > 0 && {
+      key: 'ocr',
+      tone: 'info' as const,
+      text: pl.results.ocrPages(ocrPages),
+    },
+    pagesWithoutText.length > 0 && {
+      key: 'no-text',
+      tone: 'caution' as const,
+      text: pl.results.pagesWithoutText(pagesWithoutText),
+    },
+    truncated && { key: 'truncated', tone: 'caution' as const, text: pl.results.truncated },
+    chunks > 1 && { key: 'chunks', tone: 'info' as const, text: pl.results.chunks(chunks) },
+  ].filter((notice) => notice !== false);
 
   return (
     <div className="flex flex-col gap-6">
       <article aria-labelledby="results-title" className="rounded-2xl bg-paper shadow-paper">
         <ResultHeader result={result} onDownload={download} />
 
-        {(pagesWithoutText.length > 0 || truncated) && (
+        {notices.length > 0 && (
           <div className="flex flex-col gap-3 px-5 pb-8 sm:px-8">
-            {pagesWithoutText.length > 0 && (
-              <Notice tone="caution">{pl.results.pagesWithoutText(pagesWithoutText)}</Notice>
-            )}
-            {truncated && <Notice tone="caution">{pl.results.truncated}</Notice>}
+            {notices.map((notice) => (
+              <Notice key={notice.key} tone={notice.tone}>
+                {notice.text}
+              </Notice>
+            ))}
           </div>
         )}
 

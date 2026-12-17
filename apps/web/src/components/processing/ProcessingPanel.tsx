@@ -66,7 +66,11 @@ export function ProcessingPanel(props: ProcessingPanelProps) {
       )}
 
       <p className="sr-only" aria-live="polite">
-        {isReading ? pl.processing.announceReading : pl.processing.announceAnalysis}
+        {!isReading
+          ? pl.processing.announceAnalysis
+          : props.progress.phase === 'ocr'
+            ? pl.processing.announceOcr
+            : pl.processing.announceReading}
       </p>
     </section>
   );
@@ -122,15 +126,19 @@ function ReadingDetails({ progress }: { readonly progress: ReadingProgress }) {
   if (progress.total === null) {
     return <span>{pl.processing.opening}</span>;
   }
+  const isOcr = progress.phase === 'ocr';
   const percent = Math.round((progress.current / progress.total) * 100);
   return (
     <div className="max-w-sm">
+      {isOcr && <span className="block font-medium text-ink">{pl.processing.ocrTitle}</span>}
       <span className="tabular-nums">
-        {pl.processing.readingProgress(progress.current, progress.total)}
+        {isOcr
+          ? pl.processing.ocrProgress(progress.current, progress.total)
+          : pl.processing.readingProgress(progress.current, progress.total)}
       </span>
       <div
         role="progressbar"
-        aria-label={pl.processing.steps.reading}
+        aria-label={isOcr ? pl.processing.ocrTitle : pl.processing.steps.reading}
         aria-valuemin={0}
         aria-valuemax={progress.total}
         aria-valuenow={progress.current}
@@ -141,6 +149,7 @@ function ReadingDetails({ progress }: { readonly progress: ReadingProgress }) {
           style={{ width: `${String(percent)}%` }}
         />
       </div>
+      {isOcr && <span className="mt-2 block text-xs">{pl.processing.ocrHint}</span>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { AnalysisResult, PageText } from '@pdf-insight/shared';
 
 import type { AppError } from './errors';
+import type { HistoryEntry } from './history';
 
 /**
  * The analysis workflow as an explicit state machine. Every screen of the app is derived
@@ -16,12 +17,16 @@ export interface SelectedFile {
 export interface ExtractedDocument {
   readonly pageCount: number;
   readonly pages: readonly PageText[];
-  /** Pages without a text layer, e.g. scans. */
+  /** Pages that still have no text after OCR (or without OCR). */
   readonly pagesWithoutText: readonly number[];
+  /** Pages whose text was recognised with OCR (F-10). */
+  readonly ocrPages: readonly number[];
   readonly characterCount: number;
 }
 
 export interface ReadingProgress {
+  /** `text`: reading the text layer; `ocr`: recognising scanned pages. */
+  readonly phase: 'text' | 'ocr';
   readonly current: number;
   readonly total: number | null;
 }
@@ -46,12 +51,19 @@ export type WorkflowState =
       readonly file: SelectedFile;
       readonly document: ExtractedDocument | null;
       readonly error: AppError;
-    };
+    }
+  /** A result opened from the local history (F-09); the PDF itself is not stored. */
+  | { readonly status: 'archived'; readonly entry: HistoryEntry };
 
 export type WorkflowAction =
   | { readonly type: 'fileRejected'; readonly error: AppError }
   | { readonly type: 'readingStarted'; readonly file: SelectedFile }
-  | { readonly type: 'readingProgressed'; readonly current: number; readonly total: number }
+  | {
+      readonly type: 'readingProgressed';
+      readonly phase: ReadingProgress['phase'];
+      readonly current: number;
+      readonly total: number;
+    }
   | {
       readonly type: 'documentRejected';
       readonly document: ExtractedDocument;
@@ -64,6 +76,7 @@ export type WorkflowAction =
     }
   | { readonly type: 'analysisSucceeded'; readonly result: AnalysisResult }
   | { readonly type: 'failed'; readonly error: AppError }
+  | { readonly type: 'historyOpened'; readonly entry: HistoryEntry }
   | { readonly type: 'reset' };
 
 export const initialWorkflowState: WorkflowState = { status: 'idle', rejection: null };
@@ -74,11 +87,18 @@ export function workflowReducer(state: WorkflowState, action: WorkflowAction): W
       return { status: 'idle', rejection: action.error };
 
     case 'readingStarted':
-      return { status: 'reading', file: action.file, progress: { current: 0, total: null } };
+      return {
+        status: 'reading',
+        file: action.file,
+        progress: { phase: 'text', current: 0, total: null },
+      };
 
     case 'readingProgressed':
       return state.status === 'reading'
-        ? { ...state, progress: { current: action.current, total: action.total } }
+        ? {
+            ...state,
+            progress: { phase: action.phase, current: action.current, total: action.total },
+          }
         : state;
 
     case 'documentRejected':
@@ -114,6 +134,9 @@ export function workflowReducer(state: WorkflowState, action: WorkflowAction): W
         };
       }
       return state;
+
+    case 'historyOpened':
+      return { status: 'archived', entry: action.entry };
 
     case 'reset':
       return initialWorkflowState;

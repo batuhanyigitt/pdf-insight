@@ -6,6 +6,7 @@ import {
   formatIsoDate,
   formatLanguage,
   formatList,
+  formatSavedAt,
   pluralize,
 } from './format';
 
@@ -73,5 +74,13 @@ describe('formatList', () => {
     expect(formatList([3, 11])).toBe('3 i 11');
     expect(formatList([1, 2, 5])).toBe('1, 2 i 5');
     expect(formatList([])).toBe('');
+  });
+});
+
+describe('formatSavedAt', () => {
+  it('formats a timestamp with the date and the time', () => {
+    const text = formatSavedAt('2026-12-17T14:05:00.000Z');
+    expect(text).toMatch(/2026/);
+    expect(text).toMatch(/\d{2}:05/);
   });
 });

@@ -21,11 +21,14 @@ export const pl = {
     lead: 'Wgraj umowę, fakturę, ofertę lub raport. PDF Insight przygotuje krótkie podsumowanie, wypisze kwoty, terminy, firmy i osoby, a całość zapisze w pliku JSON.',
     stepsTitle: 'Jak to działa',
     steps: [
-      { title: 'Wgraj plik PDF', description: 'Dokument z warstwą tekstową, do 10 MB.' },
+      {
+        title: 'Wgraj plik PDF',
+        description: 'Dokument do 10 MB. Zeskanowane strony też zostaną odczytane.',
+      },
       {
         title: 'Odczyt tekstu',
         description:
-          'Tekst jest odczytywany w Twojej przeglądarce. Sam plik nie jest nigdzie wysyłany.',
+          'Tekst, także ze skanów (OCR), jest odczytywany w Twojej przeglądarce. Sam plik nie jest nigdzie wysyłany.',
       },
       {
         title: 'Analiza AI',
@@ -43,7 +46,7 @@ export const pl = {
     titleActive: 'Upuść plik, aby rozpocząć analizę',
     or: 'albo',
     choose: 'Wybierz plik z dysku',
-    hint: 'PDF z warstwą tekstową, maks. 10 MB',
+    hint: 'Plik PDF, maks. 10 MB',
     autoStart: 'Analiza rozpocznie się zaraz po wybraniu pliku.',
   },
 
@@ -69,6 +72,13 @@ export const pl = {
     textLabel: (page: number) => `Tekst odczytany ze strony ${String(page)}`,
     pagesWithoutText: (pages: readonly number[]) =>
       `Bez warstwy tekstowej: ${pages.length === 1 ? 'strona' : 'strony'} ${formatList(pages)}.`,
+    ocrPages: (pages: readonly number[]) =>
+      `Tekst rozpoznany ze skanu (OCR): ${pages.length === 1 ? 'strona' : 'strony'} ${formatList(pages)}.`,
+    ocrPageNote: 'Tekst tej strony rozpoznano ze skanu (OCR) i może zawierać błędy odczytu.',
+    archivedTitle: 'Wynik z historii',
+    archivedSavedAt: 'Zapisano',
+    archivedNote:
+      'Historia przechowuje tylko wynik analizy, bez pliku PDF. Aby zobaczyć podgląd stron, wgraj dokument ponownie.',
   },
 
   processing: {
@@ -82,13 +92,19 @@ export const pl = {
     opening: 'Otwieranie pliku',
     readingProgress: (current: number, total: number) =>
       `Strona ${String(current)} z ${String(total)}`,
+    ocrTitle: 'Rozpoznawanie tekstu ze skanów (OCR)',
+    ocrProgress: (current: number, total: number) =>
+      `Skan ${String(Math.min(current + 1, total))} z ${String(total)}`,
+    ocrHint: 'Pierwsze uruchomienie pobiera dane językowe (ok. 3 MB).',
     readDone: (pages: number, characters: number) =>
       `${String(pages)} ${pluralize(pages, 'strona', 'strony', 'stron')}, ${characters.toLocaleString('pl-PL')} znaków`,
     elapsed: (seconds: number) => `${String(seconds)} s`,
-    analysisHint: 'Model czyta dokument i przygotowuje dane. Zwykle trwa to kilkanaście sekund.',
+    analysisHint:
+      'Model czyta dokument i przygotowuje dane. Zwykle trwa to kilkanaście sekund, przy długich dokumentach dłużej.',
     waiting: 'Oczekuje',
     cancel: 'Anuluj analizę',
     announceReading: 'Odczytywanie tekstu dokumentu.',
+    announceOcr: 'Rozpoznawanie tekstu ze skanów.',
     announceAnalysis: 'Trwa analiza AI.',
     announceDone: 'Analiza zakończona. Wyniki są gotowe.',
   },
@@ -129,6 +145,27 @@ export const pl = {
         ? `Strona ${formatList(pages)} nie zawiera tekstu (prawdopodobnie to skan), więc jej treść nie została przeanalizowana.`
         : `Strony ${formatList(pages)} nie zawierają tekstu (prawdopodobnie to skany), więc ich treść nie została przeanalizowana.`,
     truncated: 'Dokument był zbyt długi, dlatego przeanalizowano tylko jego początkową część.',
+    ocrPages: (pages: readonly number[]) =>
+      pages.length === 1
+        ? `Strona ${formatList(pages)} była skanem. Jej tekst rozpoznano automatycznie (OCR), więc dane z tej strony warto porównać z oryginałem.`
+        : `Strony ${formatList(pages)} były skanami. Ich tekst rozpoznano automatycznie (OCR), więc dane z tych stron warto porównać z oryginałem.`,
+    promptInjection: (pages: readonly number[]) =>
+      `${pages.length === 1 ? 'Na stronie' : 'Na stronach'} ${formatList(pages)} wykryto tekst skierowany do systemu AI, który próbował wpłynąć na wynik. Ten fragment nie był traktowany jako polecenie i nie wpłynął na analizę.`,
+    promptInjectionUnlocated:
+      'W dokumencie wykryto tekst skierowany do systemu AI, który próbował wpłynąć na wynik. Ten fragment nie był traktowany jako polecenie i nie wpłynął na analizę.',
+    chunks: (count: number) =>
+      `Dokument jest długi, dlatego został przeanalizowany w ${String(count)} częściach, a wyniki połączono.`,
+  },
+
+  history: {
+    title: 'Ostatnie analizy',
+    note: 'Wyniki są zapisane tylko w tej przeglądarce. Pliki PDF nie są przechowywane.',
+    open: (fileName: string) => `Otwórz wynik analizy pliku ${fileName}`,
+    remove: (fileName: string) => `Usuń z historii: ${fileName}`,
+    clear: 'Wyczyść historię',
+    clearConfirm: 'Usunąć wszystkie zapisane wyniki z tej przeglądarki?',
+    clearConfirmYes: 'Usuń wszystkie',
+    clearConfirmNo: 'Zostaw',
   },
 
   json: {
@@ -163,7 +200,7 @@ export const pl = {
     PDF_INVALID: 'Plik jest uszkodzony albo nie jest poprawnym dokumentem PDF.',
     PDF_TOO_MANY_PAGES: `Dokument ma więcej niż ${String(LIMITS.maxPages)} stron.`,
     PDF_NO_TEXT:
-      'Dokument nie zawiera warstwy tekstowej – najpewniej to skan. Aplikacja analizuje obecnie tylko pliki PDF z tekstem.',
+      'Nie udało się odczytać tekstu dokumentu: nie ma warstwy tekstowej, a rozpoznawanie tekstu ze skanu (OCR) nie dało wyniku. Spróbuj pliku w lepszej jakości lub z warstwą tekstową.',
     INVALID_REQUEST: 'Nie udało się przygotować dokumentu do analizy. Spróbuj ponownie.',
     UNSUPPORTED_MEDIA_TYPE: 'Usługa analizy odrzuciła format danych.',
     PAYLOAD_TOO_LARGE: 'Tekst dokumentu jest zbyt obszerny, aby go wysłać do analizy.',

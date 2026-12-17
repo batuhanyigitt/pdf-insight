@@ -4,11 +4,13 @@ import { AppFooter } from './components/layout/AppFooter';
 import { AppHeader } from './components/layout/AppHeader';
 import { DemoBanner } from './components/layout/DemoBanner';
 import { WorkspaceView } from './components/workspace/WorkspaceView';
+import { useAnalysisHistory } from './hooks/useAnalysisHistory';
 import { useDocumentAnalysis } from './hooks/useDocumentAnalysis';
 import { pl } from './i18n/pl';
 
 export function App() {
-  const analysis = useDocumentAnalysis(analysisClient);
+  const history = useAnalysisHistory();
+  const analysis = useDocumentAnalysis(analysisClient, { onResult: history.add });
   const { state } = analysis;
 
   return (
@@ -23,7 +25,14 @@ export function App() {
       <AppHeader onHome={analysis.reset} />
       <main id="main" className="flex-1">
         {state.status === 'idle' ? (
-          <HomeView onFile={analysis.selectFile} rejection={state.rejection} />
+          <HomeView
+            onFile={analysis.selectFile}
+            rejection={state.rejection}
+            history={history.entries}
+            onOpenHistory={analysis.openArchived}
+            onRemoveHistory={history.remove}
+            onClearHistory={history.clear}
+          />
         ) : (
           <WorkspaceView state={state} analysis={analysis} />
         )}

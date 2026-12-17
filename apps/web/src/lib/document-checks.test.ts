@@ -10,6 +10,7 @@ function documentWith(texts: string[]): ExtractedDocument {
     pageCount: pages.length,
     pages,
     pagesWithoutText: pages.filter((page) => page.text.length === 0).map((page) => page.pageNumber),
+    ocrPages: [],
     characterCount: texts.reduce((sum, text) => sum + text.length, 0),
   };
 }

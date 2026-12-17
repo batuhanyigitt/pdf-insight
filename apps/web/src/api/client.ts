@@ -9,8 +9,11 @@ import {
 import { appConfig } from '../lib/config';
 import { AnalysisError } from './errors';
 
-/** Upper bound for one analysis round trip, including the Worker's single AI retry. */
-export const DEFAULT_TIMEOUT_MS = 60_000;
+/**
+ * Upper bound for one analysis round trip, including the Worker's single AI retry and,
+ * for long documents, the analysis in parts (F-08).
+ */
+export const DEFAULT_TIMEOUT_MS = 120_000;
 
 export interface ApiClientOptions {
   readonly baseUrl: string | null;

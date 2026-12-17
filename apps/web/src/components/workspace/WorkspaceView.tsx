@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react';
 import type { DocumentAnalysis } from '../../hooks/useDocumentAnalysis';
 import { pl } from '../../i18n/pl';
 import type { WorkflowState } from '../../lib/workflow';
+import { ArchivedDocumentPanel } from '../document/ArchivedDocumentPanel';
 import { DocumentPanel } from '../document/DocumentPanel';
 import { ErrorPanel } from '../feedback/ErrorPanel';
 import { ProcessingPanel } from '../processing/ProcessingPanel';
@@ -18,8 +19,6 @@ interface WorkspaceViewProps {
 
 /** Everything after a file is chosen: the document on one side, progress or results on the other. */
 export function WorkspaceView({ state, analysis }: WorkspaceViewProps) {
-  const document = state.status === 'reading' ? null : state.document;
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex justify-end">
@@ -30,7 +29,15 @@ export function WorkspaceView({ state, analysis }: WorkspaceViewProps) {
 
       <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-8">
         <aside className="order-2 lg:sticky lg:top-6 lg:order-1">
-          <DocumentPanel file={state.file} pdf={analysis.pdf} document={document} />
+          {state.status === 'archived' ? (
+            <ArchivedDocumentPanel entry={state.entry} />
+          ) : (
+            <DocumentPanel
+              file={state.file}
+              pdf={analysis.pdf}
+              document={state.status === 'reading' ? null : state.document}
+            />
+          )}
         </aside>
 
         <div className="order-1 min-w-0 lg:order-2">
@@ -64,6 +71,8 @@ function MainPanel({ state, analysis }: WorkspaceViewProps) {
           onChooseAnother={analysis.reset}
         />
       );
+    case 'archived':
+      return <ResultsView result={state.entry.result} />;
     case 'success':
       return (
         <>

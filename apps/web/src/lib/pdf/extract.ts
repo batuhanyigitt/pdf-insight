@@ -4,6 +4,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { DocumentError } from '../errors';
 import type { ExtractedDocument } from '../workflow';
 import { removeRunningHeaders } from './cleanup';
+import { MAX_OCR_PAGES, recognizePages } from './ocr';
 import { openPdfDocument } from './pdfjs';
 import { layoutPageText, type PositionedText } from './text-layout';
 
@@ -57,11 +58,50 @@ export async function extractDocument(
   }
 
   const texts = removeRunningHeaders(rawPages);
-  const pages: PageText[] = texts.map((text, index) => ({ pageNumber: index + 1, text }));
+  return buildDocument(
+    pdf.numPages,
+    texts.map((text, index) => ({ pageNumber: index + 1, text })),
+    [],
+  );
+}
+
+/**
+ * F-10: recognises the text of pages without a text layer (up to MAX_OCR_PAGES) and returns
+ * the document with that text filled in. If OCR fails, the document is returned unchanged:
+ * the analysis still runs and the pages are reported as unread.
+ */
+export async function addOcrText(
+  pdf: PDFDocumentProxy,
+  document: ExtractedDocument,
+  onProgress: (current: number, total: number) => void,
+): Promise<ExtractedDocument> {
+  const targets = document.pagesWithoutText.slice(0, MAX_OCR_PAGES);
+  if (targets.length === 0) {
+    return document;
+  }
+  let recognized: Map<number, string>;
+  try {
+    recognized = await recognizePages(pdf, targets, onProgress);
+  } catch {
+    return document;
+  }
+  const pages = document.pages.map((page) => {
+    const text = recognized.get(page.pageNumber);
+    return text === undefined ? page : { pageNumber: page.pageNumber, text };
+  });
+  return buildDocument(document.pageCount, pages, [...recognized.keys()]);
+}
+
+function buildDocument(
+  pageCount: number,
+  pages: PageText[],
+  ocrPages: number[],
+): ExtractedDocument {
   return {
-    pageCount: pdf.numPages,
+    pageCount,
     pages,
     pagesWithoutText: pages.filter((page) => page.text.length === 0).map((page) => page.pageNumber),
-    characterCount: texts.reduce((sum, text) => sum + text.length, 0),
+    ocrPages,
+    characterCount: pages.reduce((sum, page) => sum + page.text.length, 0),
   };
 }

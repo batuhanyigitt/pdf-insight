@@ -1,4 +1,4 @@
-import type { AnalyzeRequest } from '@pdf-insight/shared';
+import type { AnalysisResult, AnalyzeRequest } from '@pdf-insight/shared';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
@@ -6,18 +6,29 @@ import type { ApiClient } from '../api/client';
 import { checkExtractedDocument } from '../lib/document-checks';
 import { toAppError } from '../lib/errors';
 import { validatePdfFile } from '../lib/file-validation';
+import type { HistoryEntry } from '../lib/history';
 import {
   initialWorkflowState,
   workflowReducer,
   type ExtractedDocument,
+  type SelectedFile,
   type WorkflowState,
 } from '../lib/workflow';
+
+export interface DocumentAnalysisOptions {
+  /** Called once for every successful analysis, e.g. to keep it in the local history. */
+  readonly onResult?: (
+    file: { readonly name: string; readonly size: number },
+    result: AnalysisResult,
+  ) => void;
+}
 
 export interface DocumentAnalysis {
   readonly state: WorkflowState;
   /** The open PDF, kept for the page preview while the document is on screen. */
   readonly pdf: PDFDocumentProxy | null;
   readonly selectFile: (file: File) => void;
+  readonly openArchived: (entry: HistoryEntry) => void;
   readonly retry: () => void;
   readonly cancel: () => void;
   readonly reset: () => void;
@@ -28,8 +39,15 @@ export interface DocumentAnalysis {
  * Each selected file starts a new "run"; results of an older run are ignored, so a slow
  * response can never overwrite a newer document.
  */
-export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
+export function useDocumentAnalysis(
+  client: ApiClient,
+  options: DocumentAnalysisOptions = {},
+): DocumentAnalysis {
   const [state, dispatch] = useReducer(workflowReducer, initialWorkflowState);
+  const onResultRef = useRef(options.onResult);
+  useEffect(() => {
+    onResultRef.current = options.onResult;
+  });
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const runRef = useRef(0);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
@@ -45,14 +63,15 @@ export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
   }, []);
 
   const analyze = useCallback(
-    async (document: ExtractedDocument, fileName: string, run: number) => {
+    async (document: ExtractedDocument, file: SelectedFile, run: number) => {
       const controller = new AbortController();
       controllerRef.current = controller;
       dispatch({ type: 'analysisStarted', document, startedAt: Date.now() });
       try {
-        const result = await client.analyze(toRequest(fileName, document), controller.signal);
+        const result = await client.analyze(toRequest(file.name, document), controller.signal);
         if (runRef.current === run) {
           dispatch({ type: 'analysisSucceeded', result });
+          onResultRef.current?.(file, result);
         }
       } catch (error) {
         if (runRef.current === run) {
@@ -88,7 +107,7 @@ export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
       let document: ExtractedDocument;
       try {
         // PDF.js is loaded on demand, so the start screen stays light.
-        const { extractDocument, loadPdf } = await import('../lib/pdf/extract');
+        const { addOcrText, extractDocument, loadPdf } = await import('../lib/pdf/extract');
         const loaded = await loadPdf(file);
         if (!isCurrent()) {
           void loaded.loadingTask.destroy();
@@ -98,9 +117,17 @@ export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
         setPdf(loaded);
         document = await extractDocument(loaded, (current, total) => {
           if (isCurrent()) {
-            dispatch({ type: 'readingProgressed', current, total });
+            dispatch({ type: 'readingProgressed', phase: 'text', current, total });
           }
         });
+        // F-10: scanned pages get their text from OCR before the analysis.
+        if (document.pagesWithoutText.length > 0 && isCurrent()) {
+          document = await addOcrText(loaded, document, (current, total) => {
+            if (isCurrent()) {
+              dispatch({ type: 'readingProgressed', phase: 'ocr', current, total });
+            }
+          });
+        }
       } catch (error) {
         if (isCurrent()) {
           dispatch({ type: 'failed', error: toAppError(error) });
@@ -120,7 +147,7 @@ export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
         });
         return;
       }
-      await analyze(document, file.name, run);
+      await analyze(document, { name: file.name, size: file.size }, run);
     },
     [analyze, releasePdf],
   );
@@ -132,9 +159,19 @@ export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
     [processFile],
   );
 
+  const openArchived = useCallback(
+    (entry: HistoryEntry) => {
+      runRef.current += 1;
+      controllerRef.current?.abort();
+      releasePdf();
+      dispatch({ type: 'historyOpened', entry });
+    },
+    [releasePdf],
+  );
+
   const retry = useCallback(() => {
     if (state.status === 'failed' && state.document !== null) {
-      void analyze(state.document, state.file.name, runRef.current);
+      void analyze(state.document, state.file, runRef.current);
     }
   }, [analyze, state]);
 
@@ -156,9 +193,14 @@ export function useDocumentAnalysis(client: ApiClient): DocumentAnalysis {
     };
   }, []);
 
-  return { state, pdf, selectFile, retry, cancel, reset };
+  return { state, pdf, selectFile, openArchived, retry, cancel, reset };
 }
 
 function toRequest(fileName: string, document: ExtractedDocument): AnalyzeRequest {
-  return { fileName, pageCount: document.pageCount, pages: [...document.pages] };
+  return {
+    fileName,
+    pageCount: document.pageCount,
+    pages: [...document.pages],
+    ...(document.ocrPages.length > 0 && { ocrPages: [...document.ocrPages] }),
+  };
 }

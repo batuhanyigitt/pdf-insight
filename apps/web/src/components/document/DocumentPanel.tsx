@@ -96,7 +96,11 @@ export function DocumentPanel({ file, pdf, document }: DocumentPanelProps) {
             {view === 'preview' ? (
               <PagePreview pdf={pdf} pageNumber={currentPage} />
             ) : (
-              <PageTextView pageNumber={currentPage} text={pageText} />
+              <PageTextView
+                pageNumber={currentPage}
+                text={pageText}
+                isOcr={document?.ocrPages.includes(currentPage) ?? false}
+              />
             )}
           </div>
 
@@ -130,11 +134,15 @@ export function DocumentPanel({ file, pdf, document }: DocumentPanelProps) {
         </>
       )}
 
-      {document !== null && document.pagesWithoutText.length > 0 && (
-        <p className="border-t border-rule px-4 py-3 text-xs leading-relaxed text-graphite">
-          {pl.document.pagesWithoutText(document.pagesWithoutText)}
-        </p>
-      )}
+      {document !== null &&
+        (document.ocrPages.length > 0 || document.pagesWithoutText.length > 0) && (
+          <div className="border-t border-rule px-4 py-3 text-xs leading-relaxed text-graphite">
+            {document.ocrPages.length > 0 && <p>{pl.document.ocrPages(document.ocrPages)}</p>}
+            {document.pagesWithoutText.length > 0 && (
+              <p>{pl.document.pagesWithoutText(document.pagesWithoutText)}</p>
+            )}
+          </div>
+        )}
     </section>
   );
 }
@@ -142,9 +150,11 @@ export function DocumentPanel({ file, pdf, document }: DocumentPanelProps) {
 function PageTextView({
   pageNumber,
   text,
+  isOcr,
 }: {
   readonly pageNumber: number;
   readonly text: string | null;
+  readonly isOcr: boolean;
 }) {
   if (text === null) {
     return <p className="py-10 text-center text-sm text-graphite">{pl.document.textPending}</p>;
@@ -153,13 +163,18 @@ function PageTextView({
     return <p className="py-10 text-center text-sm text-graphite">{pl.document.pageWithoutText}</p>;
   }
   return (
-    <pre
-      tabIndex={0}
-      role="region"
-      aria-label={pl.document.textLabel(pageNumber)}
-      className="max-h-[32rem] overflow-auto rounded-sm bg-paper p-4 font-sans text-[0.8125rem] leading-relaxed whitespace-pre-wrap text-ink-soft shadow-paper"
-    >
-      {text}
-    </pre>
+    <>
+      {isOcr && (
+        <p className="mb-3 text-xs leading-relaxed text-graphite">{pl.document.ocrPageNote}</p>
+      )}
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={pl.document.textLabel(pageNumber)}
+        className="max-h-[32rem] overflow-auto rounded-sm bg-paper p-4 font-sans text-[0.8125rem] leading-relaxed whitespace-pre-wrap text-ink-soft shadow-paper"
+      >
+        {text}
+      </pre>
+    </>
   );
 }
