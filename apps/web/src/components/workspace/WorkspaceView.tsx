@@ -21,6 +21,9 @@ interface WorkspaceViewProps {
 export function WorkspaceView({ state, analysis }: WorkspaceViewProps) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="sr-only">
+        {pl.workspace.heading(state.status === 'archived' ? state.entry.fileName : state.file.name)}
+      </h1>
       <div className="flex justify-end">
         <Button variant="secondary" size="sm" icon={Upload} onClick={analysis.reset}>
           {pl.workspace.newFile}

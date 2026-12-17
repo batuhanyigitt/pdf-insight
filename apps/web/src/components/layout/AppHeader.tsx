@@ -2,9 +2,9 @@ import { Code2 } from 'lucide-react';
 import type { MouseEvent } from 'react';
 
 import { pl } from '../../i18n/pl';
+import { appConfig } from '../../lib/config';
 import { BrandMark } from './BrandMark';
 
-const REPOSITORY_URL = 'https://github.com/batuhanyigitt/pdf-insight';
 const HOME_URL = import.meta.env.BASE_URL;
 
 export function AppHeader({ onHome }: { readonly onHome: () => void }) {
@@ -21,7 +21,7 @@ export function AppHeader({ onHome }: { readonly onHome: () => void }) {
           <span className="type-heading text-lg">{pl.app.name}</span>
         </a>
         <a
-          href={REPOSITORY_URL}
+          href={appConfig.repositoryUrl}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-soft hover:bg-ink/5 hover:text-ink"

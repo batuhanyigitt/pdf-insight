@@ -12,6 +12,7 @@ export const pl = {
     name: 'PDF Insight',
     skipToContent: 'Przejdź do treści',
     repository: 'Kod źródłowy',
+    demoLabel: 'Tryb demonstracyjny',
     demoBanner:
       'Tryb demonstracyjny: wyniki są przykładowe i nie pochodzą z modelu AI. Odczyt i podgląd pliku działają normalnie.',
   },
@@ -51,6 +52,7 @@ export const pl = {
   },
 
   workspace: {
+    heading: (fileName: string) => `Analiza dokumentu ${fileName}`,
     newFile: 'Analizuj inny plik',
     fileSize: 'Rozmiar pliku',
   },

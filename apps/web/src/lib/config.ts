@@ -23,6 +23,17 @@ export function resolveApiBaseUrl(
   return parsed.success ? parsed.data.replace(/\/+$/, '') : null;
 }
 
+/** Fallback for local builds; CI passes the repository it builds from (VITE_REPOSITORY_URL). */
+export const DEFAULT_REPOSITORY_URL = 'https://github.com/batuhanyigitt/yeni';
+
+export function resolveRepositoryUrl(rawValue: string | undefined): string {
+  const parsed = z
+    .url({ protocol: /^https$/, hostname: /^github\.com$/ })
+    .safeParse(rawValue?.trim());
+  return parsed.success ? parsed.data : DEFAULT_REPOSITORY_URL;
+}
+
 export const appConfig = {
   apiBaseUrl: resolveApiBaseUrl(import.meta.env.VITE_API_URL, import.meta.env.DEV),
+  repositoryUrl: resolveRepositoryUrl(import.meta.env.VITE_REPOSITORY_URL),
 } as const;
