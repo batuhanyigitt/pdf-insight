@@ -6,8 +6,9 @@ Aplikacja webowa, która wczytuje plik PDF, tworzy jego krótkie podsumowanie i 
 w uporządkowane dane JSON. Frontend działa na GitHub Pages, a wywołania AI przechodzą przez
 Cloudflare Worker, który przechowuje klucz API.
 
-> **Status:** etap 1 – architektura, kontrakt danych, narzędzia i CI/CD. Wgrywanie plików,
-> odczyt tekstu i analiza AI powstają w kolejnych etapach (patrz [Zakres funkcjonalny](#zakres-funkcjonalny)).
+> **Status:** etap 2 – kompletny frontend (wgrywanie, odczyt PDF w przeglądarce, podgląd,
+> stany interfejsu, wyniki, eksport JSON). Integracja z modelem AI w Workerze powstaje w etapie 3;
+> do tego czasu interfejs można przejrzeć w [trybie demonstracyjnym](#tryb-demonstracyjny).
 
 - **Demo:** <https://batuhanyigitt.github.io/pdf-insight/> (aktywne po pierwszym wdrożeniu)
 - **Repozytorium:** <https://github.com/batuhanyigitt/pdf-insight>
@@ -20,6 +21,7 @@ Cloudflare Worker, który przechowuje klucz API.
 - [Struktura repozytorium](#struktura-repozytorium)
 - [Decyzje architektoniczne](#decyzje-architektoniczne)
 - [Kontrakt danych](#kontrakt-danych)
+- [Interfejs](#interfejs)
 - [Uruchomienie lokalne](#uruchomienie-lokalne)
 - [Zmienne środowiskowe](#zmienne-środowiskowe)
 - [Wdrożenie](#wdrożenie)
@@ -60,11 +62,13 @@ flowchart LR
 pdf-insight/
 ├─ apps/
 │  ├─ web/                    # React SPA (Vite, Tailwind CSS, Lucide, PDF.js) → GitHub Pages
+│  │  ├─ vite/                # plugin serwujący zasoby PDF.js z własnej domeny
 │  │  └─ src/
-│  │     ├─ api/              # klient HTTP do Workera + typy błędów
-│  │     ├─ components/       # komponenty UI (layout/, home/, …)
+│  │     ├─ api/              # klient HTTP do Workera, typy błędów, tryb demonstracyjny
+│  │     ├─ components/       # UI: home/, upload/, document/, processing/, results/, …
+│  │     ├─ hooks/            # useDocumentAnalysis – orkiestracja całego przepływu
 │  │     ├─ i18n/pl.ts        # wszystkie teksty interfejsu (po polsku)
-│  │     └─ lib/              # konfiguracja i logika niezależna od UI
+│  │     └─ lib/              # logika bez UI: pdf/, walidacja, maszyna stanów, formatowanie
 │  └─ worker/                 # Cloudflare Worker (proxy API, klucz w sekretach)
 │     └─ src/
 │        ├─ http/             # CORS, odpowiedzi, limitowany odczyt body
@@ -101,12 +105,25 @@ pdf-insight/
 7. **TypeScript w trybie maksymalnie ścisłym.** Oprócz `strict`: `noUncheckedIndexedAccess`,
    `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature` i inne. ESLint
    `strictTypeChecked` zabrania `any`.
-8. **Fonty systemowe, Tailwind CSS v4, tokeny `brand-*`.** Brak zapytań do zewnętrznych
-   serwerów czcionek, szybkie pierwsze renderowanie. Kolory marki są zdefiniowane w jednym
-   miejscu (`index.css`) z kontrastem zgodnym z WCAG AA.
-9. **Dostawca LLM za wspólnym interfejsem (etap 3).** Wybór dostawcy zależy od warunków
-   darmowych limitów i przetwarzania danych w EOG; logika promptu i walidacji nie zależy od
-   konkretnego API.
+8. **Identyfikacja wizualna: dokument i zakreślacz.** Limonkowy akcent z briefu działa jak
+   zakreślacz – zaznacza to, co analiza znalazła (kwoty), oraz główną akcję. Nigdy nie jest
+   kolorem tekstu na białym tle (kontrast); zawsze stanowi tło dla grafitowego tekstu. Jeden
+   krój – Archivo w zmiennej szerokości (szeroki w nagłówkach, normalny w treści) – oraz
+   JetBrains Mono tylko w podglądzie JSON. Fonty są dołączone do builda (Fontsource), bez
+   zapytań do zewnętrznych serwerów.
+9. **PDF.js ładowany na żądanie, zasoby z własnej domeny.** Biblioteka (ok. 400 KB) wczytuje się
+   dopiero po wybraniu pliku. Worker, CMapy i fonty standardowe są serwowane spod `base` aplikacji
+   (plugin `vite/pdfjs-assets.ts`), więc działają pod `/<repo>/` na GitHub Pages i bez CDN.
+10. **Odtwarzanie układu tekstu.** Fragmenty z PDF.js są składane w linie według współrzędnych
+    (kolumny, tabele, dzielenie wyrazów), a powtarzające się nagłówki i stopki („Strona 3 z 12”)
+    są usuwane przed wysłaniem do modelu. Strony bez warstwy tekstowej są wykrywane i zgłaszane.
+11. **Przepływ jako maszyna stanów.** `idle → reading → analyzing → success | failed` w czystym
+    reducerze (`lib/workflow.ts`, testy jednostkowe). Każdy wybór pliku to osobne „uruchomienie”,
+    więc spóźniona odpowiedź nie nadpisze nowszego dokumentu; analizę można anulować i ponowić
+    bez ponownego odczytu PDF.
+12. **Dostawca LLM za wspólnym interfejsem (etap 3).** Wybór dostawcy zależy od warunków
+    darmowych limitów i przetwarzania danych w EOG; logika promptu i walidacji nie zależy od
+    konkretnego API.
 
 ## Kontrakt danych
 
@@ -156,6 +173,33 @@ Struktura jest zgodna z sekcją 04 briefu; pola można dodawać, ale nie usuwać
 - `meta` to pole dodane ponad wymagania briefu: wersja schematu, czas analizy, model,
   strony bez warstwy tekstowej (np. skany) i informacja o skróceniu tekstu.
 
+## Interfejs
+
+- **Ekran startowy:** pole wgrywania w formie kartki papieru (przeciągnij i upuść albo wybór
+  z dysku, obsługa klawiaturą), walidacja typu, sygnatury `%PDF-` i rozmiaru (maks. 10 MB),
+  informacja o przetwarzaniu tekstu przez model AI.
+- **Przetwarzanie:** cztery kroki przepływu z postępem odczytu („Strona 3 z 12”), czasem
+  analizy i przyciskiem anulowania.
+- **Dokument:** podgląd stron (canvas, ostry na ekranach HiDPI), odczytany tekst każdej strony,
+  informacja o stronach bez warstwy tekstowej.
+- **Wyniki:** tytuł i metadane, podsumowanie, kluczowe punkty, kwoty (format `pl-PL`, waluty
+  ISO 4217), organizacje i osoby, oś czasu dat, słowa kluczowe, podgląd JSON z kolorowaniem
+  składni (bez `dangerouslySetInnerHTML`), kopiowanie i pobieranie pliku `.json`.
+- **Stany błędów:** konkretny komunikat po polsku i dalsza droga („Spróbuj ponownie”, „Wybierz
+  inny plik”); fokus przechodzi do wyniku lub błędu, zmiany stanu są ogłaszane czytnikom ekranu.
+- Responsywność od 360 px, widoczny fokus, `prefers-reduced-motion`.
+
+### Tryb demonstracyjny
+
+```bash
+npm run dev:demo
+```
+
+Odczyt i podgląd PDF działają normalnie, ale zamiast wywołania AI zwracany jest przykładowy wynik
+(oparty na umowie testowej z briefu), oznaczony paskiem „Tryb demonstracyjny”. Stany błędów można
+podejrzeć parametrem adresu, np. `http://localhost:5173/?demoError=RATE_LIMITED`. Tryb działa tylko
+na serwerze deweloperskim – kod demonstracyjny nie trafia do builda produkcyjnego.
+
 ## Uruchomienie lokalne
 
 Wymagania: **Node.js ≥ 22.19** (wymóg Wrangler 4) i npm 10.
@@ -174,6 +218,7 @@ npm run dev
 | Skrypt                 | Opis                                                       |
 | ---------------------- | ---------------------------------------------------------- |
 | `npm run dev`          | serwer deweloperski frontendu (Vite)                       |
+| `npm run dev:demo`     | frontend w trybie demonstracyjnym (bez wywołania AI)       |
 | `npm run dev:worker`   | lokalny Worker (`wrangler dev`)                            |
 | `npm run build`        | produkcyjny build frontendu do `apps/web/dist`             |
 | `npm run build:worker` | bundel Workera bez wdrażania (`wrangler deploy --dry-run`) |
@@ -222,23 +267,24 @@ npm run deploy -w @pdf-insight/worker
 
 ## Zakres funkcjonalny
 
-| ID   | Priorytet | Wymaganie                          | Status          |
-| ---- | --------- | ---------------------------------- | --------------- |
-| F-01 | MUST      | Wgrywanie PDF (drag & drop, 10 MB) | etap 2          |
-| F-02 | MUST      | Odczyt tekstu (PDF.js)             | etap 2          |
-| F-03 | MUST      | Podsumowanie 3–5 zdań              | etap 3          |
-| F-04 | MUST      | Dane strukturalne + walidacja      | schemat gotowy  |
-| F-05 | MUST      | Widok, podgląd i eksport JSON      | etap 4          |
-| F-06 | MUST      | Stany: ładowanie, błąd, pusty      | etap 4          |
-| F-07 | MUST      | Publiczne demo na GitHub Pages     | pipeline gotowy |
-| F-08 | SHOULD    | Długie dokumenty (fragmenty)       | etap 6          |
-| F-09 | SHOULD    | Historia analiz (lokalnie)         | etap 6          |
-| F-10 | COULD     | OCR skanów                         | opcjonalnie     |
+| ID   | Priorytet | Wymaganie                          | Status           |
+| ---- | --------- | ---------------------------------- | ---------------- |
+| F-01 | MUST      | Wgrywanie PDF (drag & drop, 10 MB) | gotowe           |
+| F-02 | MUST      | Odczyt tekstu (PDF.js)             | gotowe           |
+| F-03 | MUST      | Podsumowanie 3–5 zdań              | etap 3 (AI)      |
+| F-04 | MUST      | Dane strukturalne + walidacja      | walidacja gotowa |
+| F-05 | MUST      | Widok, podgląd i eksport JSON      | gotowe           |
+| F-06 | MUST      | Stany: ładowanie, błąd, pusty      | gotowe           |
+| F-07 | MUST      | Publiczne demo na GitHub Pages     | pipeline gotowy  |
+| F-08 | SHOULD    | Długie dokumenty (fragmenty)       | etap 6           |
+| F-09 | SHOULD    | Historia analiz (lokalnie)         | etap 6           |
+| F-10 | COULD     | OCR skanów                         | opcjonalnie      |
 
 ## Znane ograniczenia
 
-- Etap 1: `POST /analyze` waliduje wejście, ale integracja z modelem AI jeszcze nie istnieje –
-  poprawne żądanie kończy się kodem `AI_NOT_CONFIGURED`.
+- `POST /analyze` waliduje wejście, ale integracja z modelem AI powstaje w etapie 3 – do tego
+  czasu poprawne żądanie kończy się kodem `AI_NOT_CONFIGURED`, a interfejs pokazuje odpowiedni
+  komunikat. Pełny przepływ można obejrzeć w trybie demonstracyjnym.
 - Strony bez warstwy tekstowej (skany) nie są analizowane, dopóki nie powstanie opcjonalny OCR
   (F-10); będą wymieniane w `meta.pagesWithoutText`.
 - Ochrona przed nadużyciami: CORS dotyczy tylko przeglądarek, dlatego w etapie 3 dochodzi

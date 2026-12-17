@@ -53,6 +53,30 @@ Commits throughout development.
 Wynik: monorepo `apps/web`, `apps/worker`, `packages/shared`, wspólny kontrakt danych z testami,
 szkielet UI po polsku, Worker z CORS i walidacją wejścia, pipeline CI/CD.
 
+### 3. Frontend (etap 2)
+
+```text
+Now develop the complete frontend of PDF Insight. Create a premium, modern and professional SaaS
+interface. Design direction: clean white and light-neutral backgrounds, dark charcoal typography,
+lime-green accent inspired by the original brief, modern typography, professional spacing, subtle
+shadows, Lucide icons, responsive design from 360px. Implement: PDF drag and drop, file selection
+and 10 MB validation, PDF.js text extraction, document preview, loading and error states, analysis
+results, summary and key points, financial information, organizations and people, important
+dates, JSON preview and download. All interface content must be in professional Polish.
+Avoid generic AI-generated design aesthetics.
+```
+
+Wynik: koncepcja „dokument i zakreślacz” (limonka jako zakreślacz faktów, nie kolor tekstu),
+Archivo w zmiennej szerokości, odczyt PDF w przeglądarce z odtwarzaniem układu tekstu, maszyna
+stanów przepływu, podgląd stron, wyniki, eksport JSON oraz tryb demonstracyjny do przeglądu
+interfejsu przed integracją AI.
+
+Weryfikacja: algorytm odczytu tekstu sprawdzony na PDF-ie testowym (poprawna kolejność kolumn
+na stronie 6, usunięte nagłówki i stopki na wszystkich stronach, strona 11 rozpoznana jako skan);
+pełny przepływ przeklikany w Chrome headless (1440 px i 360 px, brak błędów w konsoli, brak
+przewijania w poziomie, fokus po wyniku i błędzie, pobrany plik `test.insight.json`); build
+produkcyjny sprawdzony pod ścieżką `/pdf-insight/`.
+
 ## Gdzie AI się pomyliło lub wymagało korekty
 
 | #   | Sytuacja                                                                                                                                                                                    | Jak wykryto                                                      | Poprawka                                                                                                                                                                                 |
@@ -64,6 +88,10 @@ szkielet UI po polsku, Worker z CORS i walidacją wejścia, pipeline CI/CD.
 | 5   | Handler Workera miał typ parametru wywnioskowany z `ExportedHandler` (`IncomingRequest`), przez co test z `new Request()` nie przechodził kontroli typów przy `exactOptionalPropertyTypes`. | `tsc` w pakiecie Workera.                                        | Jawny typ `Request` w sygnaturze `fetch`.                                                                                                                                                |
 | 6   | Odczyt body w Workerze przez `getReader()` dawał wartości typu `any` (typy Workers), co łamało reguły `no-unsafe-*`.                                                                        | ESLint `strictTypeChecked`.                                      | Limit rozmiaru zrealizowany przez typowany `TransformStream<Uint8Array>`.                                                                                                                |
 | 7   | Bundel Workera miał 790 KiB, bo `import { z } from 'zod'` dołącza wszystkie lokalizacje komunikatów.                                                                                        | Analiza wyniku `wrangler deploy --dry-run`.                      | Minifikacja i mapy źródeł w `wrangler.jsonc` (470 KiB, 101 KiB gzip).                                                                                                                    |
+| 8   | Kod napisany według starszego API PDF.js: `PDFDocumentProxy.destroy()` i opcja `isEvalSupported` nie istnieją w PDF.js 6.                                                                   | `tsc`.                                                           | `pdf.loadingTask.destroy()`; ścieżka `eval` została w PDF.js 6 usunięta, więc opcja jest zbędna.                                                                                         |
+| 9   | Pierwsza wersja panelu dokumentu zawierała „obejście” – przycinanie gotowego komunikatu wyrażeniem regularnym i martwe wywołanie `formatList([])`.                                          | Przegląd własnego kodu przed uruchomieniem.                      | Osobny, właściwy komunikat w `i18n/pl.ts`.                                                                                                                                               |
+| 10  | Flaga anulowania renderowania podglądu była zawężana przez TypeScript do `false` po pierwszym sprawdzeniu, choć zmienia się w trakcie `await`.                                              | ESLint `no-unnecessary-condition`.                               | Odczyt flagi przez funkcję `isCancelled()`.                                                                                                                                              |
+| 11  | Nagłówki wyniku i błędu, na które programowo przenoszony jest fokus, dostawały grubą ramkę fokusu.                                                                                          | Zrzuty ekranu z przeglądarki headless.                           | Reguła `[tabindex='-1']:focus { outline: none }` – fokus klawiatury na elementach interaktywnych pozostaje widoczny.                                                                     |
 
 ## Bezpieczeństwo: prompt injection w PDF-ie testowym
 
