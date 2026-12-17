@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @pdf-insight/web",
+    "dev:demo": "npm run dev -w @pdf-insight/web -- --mode demo",
     "dev:worker": "npm run dev -w @pdf-insight/worker",
     "build": "npm run build -w @pdf-insight/web",
     "build:worker": "npm run build -w @pdf-insight/worker",
