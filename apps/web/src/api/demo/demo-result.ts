@@ -1,66 +1,47 @@
 import { SCHEMA_VERSION, type AnalysisResult } from '@pdf-insight/shared';
 
 /**
- * Sample result used only in demo mode (`npm run dev:demo`) to review the interface before
- * the LLM integration exists. Modelled on the test contract from the recruitment brief.
+ * Fictional sample result for demo mode (`npm run dev:demo`), used to review the interface
+ * without an AI provider. It describes an invented document and is shown for any uploaded
+ * file, so it can never be mistaken for a real analysis; it is not based on the test PDF.
  * Never included in production builds.
  */
 export const DEMO_RESULT: AnalysisResult = {
   document: {
-    fileName: 'umowa.pdf',
-    pages: 12,
+    fileName: 'przyklad.pdf',
+    pages: 4,
     language: 'pl',
     type: 'umowa',
-    title: 'Umowa ramowa nr 14/2026 o wdrożenie i utrzymanie systemu CRM',
-    date: '2026-03-12',
+    title: 'Przykładowa umowa serwisowa nr 1/2026',
+    date: '2026-09-01',
   },
   summary:
-    'Umowa ramowa nr 14/2026 dotyczy wdrożenia i utrzymania systemu CRM w modelu SaaS dla Nordwave Logistics sp. z o.o. przez Kwadrat Software S.A. ' +
-    'Wdrożenie przebiega w pięciu etapach od kwietnia do listopada 2026 roku, a uruchomienie produkcyjne zaplanowano na 12 października 2026 roku. ' +
-    'Wynagrodzenie za wdrożenie wynosi 184 500,00 zł netto, a abonament za utrzymanie 12 300,00 zł netto miesięcznie. ' +
-    'Umowa obowiązuje od 1 kwietnia 2026 roku do 31 marca 2028 roku i gwarantuje dostępność systemu na poziomie 99,5%.',
+    'Przykładowa umowa serwisowa nr 1/2026 określa zasady utrzymania sieci komputerowej w biurze Przykład sp. z o.o. przez Wzór Serwis S.A. ' +
+    'Wynagrodzenie wynosi 2 400,00 zł netto miesięcznie i jest płatne w terminie 14 dni od otrzymania faktury. ' +
+    'Umowa obowiązuje przez 12 miesięcy od 1 października 2026 roku. ' +
+    'Czas reakcji na awarię krytyczną wynosi 4 godziny w dni robocze.',
   keyPoints: [
-    'Wdrożenie systemu CRM dla 120 użytkowników w pięciu etapach (E1–E5).',
-    'Wynagrodzenie ryczałtowe 184 500,00 zł netto, czyli 226 935,00 zł brutto.',
-    'Abonament za utrzymanie 12 300,00 zł netto miesięcznie od uruchomienia produkcyjnego.',
-    'Zaliczka 30% wynagrodzenia płatna w terminie 14 dni od zawarcia umowy.',
-    'Gwarantowana dostępność systemu 99,5% w skali miesiąca, z obniżką abonamentu za jej brak.',
-    'Łączne kary umowne nie mogą przekroczyć 20% całkowitego wynagrodzenia netto.',
+    'Utrzymanie sieci komputerowej i stanowisk pracy w jednym biurze.',
+    'Abonament 2 400,00 zł netto miesięcznie, płatny w terminie 14 dni.',
+    'Czas reakcji na awarię krytyczną: 4 godziny w dni robocze.',
+    'Okres obowiązywania 12 miesięcy z jednomiesięcznym okresem wypowiedzenia.',
   ],
   entities: {
-    organizations: ['Nordwave Logistics sp. z o.o.', 'Kwadrat Software S.A.'],
-    people: [
-      'Anna Kowalczyk',
-      'Marek Zieliński',
-      'Paweł Dąbrowski',
-      'Tomasz Wiśniewski',
-      'Julia Mazur',
-      'Katarzyna Nowak',
-      'Piotr Lewandowski',
-      'Michał Kamiński',
-      'Ewa Szymańska',
-    ],
+    organizations: ['Przykład sp. z o.o.', 'Wzór Serwis S.A.'],
+    people: ['Jan Przykładowy', 'Anna Wzorcowa'],
   },
   amounts: [
-    { value: 184500, currency: 'PLN', context: 'wynagrodzenie za wdrożenie (netto)' },
-    { value: 226935, currency: 'PLN', context: 'wynagrodzenie za wdrożenie (brutto)' },
-    { value: 12300, currency: 'PLN', context: 'abonament miesięczny za utrzymanie (netto)' },
-    { value: 55350, currency: 'PLN', context: 'zaliczka 30% wynagrodzenia (netto)' },
-    { value: 8600, currency: 'EUR', context: 'roczne opłaty licencyjne za 4 instancje' },
-    { value: 890, currency: 'USD', context: 'miesięczny koszt infrastruktury chmurowej' },
-    { value: 60000, currency: 'PLN', context: 'roczny limit prac dodatkowych (netto)' },
-    { value: 250000, currency: 'PLN', context: 'maksymalny budżet etapu wdrożenia (netto)' },
+    { value: 2400, currency: 'PLN', context: 'abonament miesięczny (netto)' },
+    { value: 2952, currency: 'PLN', context: 'abonament miesięczny (brutto)' },
+    { value: 150, currency: 'PLN', context: 'stawka za godzinę prac dodatkowych (netto)' },
+    { value: 600, currency: 'EUR', context: 'roczna licencja systemu monitoringu' },
   ],
   dates: [
-    { date: '2026-03-12', context: 'zawarcie umowy' },
-    { date: '2026-03-29', context: 'termin płatności faktury zaliczkowej' },
-    { date: '2026-04-01', context: 'początek obowiązywania umowy' },
-    { date: '2026-04-02', context: 'spotkanie otwierające projekt' },
-    { date: '2026-10-12', context: 'planowane uruchomienie produkcyjne (Go-live)' },
-    { date: '2026-11-20', context: 'przegląd po wdrożeniu' },
-    { date: '2028-03-31', context: 'koniec okresu obowiązywania umowy' },
+    { date: '2026-09-01', context: 'zawarcie umowy' },
+    { date: '2026-10-01', context: 'początek świadczenia usług' },
+    { date: '2027-09-30', context: 'koniec okresu obowiązywania' },
   ],
-  keywords: ['CRM', 'SaaS', 'wdrożenie', 'SLA', 'migracja danych', 'integracja ERP', 'hypercare'],
+  keywords: ['serwis IT', 'SLA', 'utrzymanie sieci', 'abonament'],
   meta: {
     schemaVersion: SCHEMA_VERSION,
     generatedAt: '2026-12-17T16:00:00.000Z',

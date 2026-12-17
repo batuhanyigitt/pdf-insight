@@ -112,7 +112,7 @@ export const EXTRACTION_JSON_SCHEMA = {
         properties: {
           value: {
             type: 'number',
-            description: 'Amount as a plain number in major units: "184 500,00 zł" becomes 184500.',
+            description: 'Amount as a plain number in major units: "12 500,00 zł" becomes 12500.',
           },
           currency: {
             type: ['string', 'null'],

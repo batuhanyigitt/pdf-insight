@@ -51,7 +51,7 @@ export function formatFileSize(bytes: number): string {
   return `${numberFormat.format(bytes / (1024 * 1024))} MB`;
 }
 
-/** "184 500,00 zł"; amounts without a known currency keep two decimals and no symbol. */
+/** "12 500,00 zł"; amounts without a known currency keep two decimals and no symbol. */
 export function formatAmount(value: number, currency: string | null): string {
   if (currency === null) {
     return plainAmountFormat.format(value);

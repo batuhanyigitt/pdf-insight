@@ -18,7 +18,7 @@ const NUMBER_TOKEN = /\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[
 const CURRENCY_AFTER =
   /^\s*(?:[a-z]{0,6}\s+)?(zl|pln|eur|euro|€|usd|\$|gbp|£|chf|czk|kc|ron|huf|sek|nok|dkk|uah|try|jpy|cny|cad|aud)(?![a-z])/;
 const CURRENCY_BEFORE = /(pln|eur|€|usd|\$|gbp|£|chf)\s*$/;
-/** Decimal part or thousands groups: "12 730,50", "8,600.00", "184 500". */
+/** Decimal part or thousands groups: "12 730,50", "8,600.00", "12 500". */
 const MONEY_FORMAT = /[.,]\d{2}$|\d[ \u00a0\u202f.,]\d{3}/;
 
 /**

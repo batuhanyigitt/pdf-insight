@@ -2,7 +2,7 @@
  * Sentence counting for the `summary` rule (3–5 sentences).
  *
  * Splitting sentences in Polish is ambiguous: "sp. z o.o.", "ul. Portowa", "12 marca 2026 r."
- * or initials such as "A. Kowalczyk" all end with a period that may or may not end a sentence.
+ * or initials such as "J. Nowak" all end with a period that may or may not end a sentence.
  * Instead of guessing, the estimator returns a range: `min` counts only certain boundaries,
  * `max` counts every possible one. Validation rejects a summary only when it is out of range
  * for sure, so a correct summary is never rejected because of an abbreviation.
@@ -72,7 +72,7 @@ function isAmbiguousToken(token: string): boolean {
   if (word.includes('.')) {
     return true;
   }
-  // Initials ("A. Kowalczyk") and numbers ("punkt 3. Strony") are ambiguous.
+  // Initials ("J. Nowak") and numbers ("punkt 3. Strony") are ambiguous.
   if (/^\p{L}$/u.test(word) || /^\p{N}+$/u.test(word)) {
     return true;
   }
