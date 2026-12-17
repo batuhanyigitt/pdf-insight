@@ -28,6 +28,9 @@ const BASE_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
+  // The API returns JSON only: nothing may load from it, frame it or follow its links.
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
 } as const;
 
 export function jsonResponse(body: unknown, status = 200, extraHeaders?: HeadersInit): Response {

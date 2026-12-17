@@ -1,3 +1,6 @@
-# Local secrets for `wrangler dev`. Copy to .dev.vars (git-ignored) and fill in.
-# In production set them with: npx wrangler secret put LLM_API_KEY
+# Local settings for `wrangler dev`. Copy to .dev.vars (git-ignored) and fill in.
+# Values here override `vars` from wrangler.jsonc, but only on your machine.
+# In production set the key with: npx wrangler secret put LLM_API_KEY
 LLM_API_KEY=
+# Local Vite dev server and preview; production allows only the GitHub Pages origin.
+ALLOWED_ORIGINS=https://batuhanyigitt.github.io,http://localhost:5173,http://localhost:4173

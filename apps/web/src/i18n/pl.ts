@@ -205,7 +205,7 @@ export const pl = {
     UNSUPPORTED_MEDIA_TYPE: 'Usługa analizy odrzuciła format danych.',
     PAYLOAD_TOO_LARGE: 'Tekst dokumentu jest zbyt obszerny, aby go wysłać do analizy.',
     TEXT_TOO_SHORT:
-      'Dokument zawiera za mało tekstu, aby przygotować rzetelne podsumowanie. Jeśli to skan, zapisz go jako PDF z warstwą tekstową.',
+      'Dokument zawiera za mało tekstu, aby przygotować rzetelne podsumowanie (wymagane co najmniej 200 znaków).',
     TEXT_TOO_LONG: 'Dokument jest zbyt długi do analizy. Wybierz krótszy plik.',
     ORIGIN_NOT_ALLOWED: 'Ta strona nie ma dostępu do usługi analizy.',
     METHOD_NOT_ALLOWED: 'Usługa analizy odrzuciła żądanie.',

@@ -1,7 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
+import { contentSecurityPolicy } from './vite/content-security-policy.ts';
 import { vendorAssets } from './vite/vendor-assets.ts';
 
 /**
@@ -13,12 +14,19 @@ function resolveBasePath(value: string | undefined): string {
   return segment.length > 0 ? `/${segment}/` : '/';
 }
 
-export default defineConfig(({ command, isPreview }) => ({
+const ENV_DIR = '../..';
+
+export default defineConfig(({ command, mode, isPreview }) => ({
   // `vite preview` must serve the build under the same base path it was built with.
   base: command === 'build' || isPreview === true ? resolveBasePath(process.env['BASE_PATH']) : '/',
   // One .env / .env.example at the repository root serves the whole monorepo.
-  envDir: '../..',
-  plugins: [react(), tailwindcss(), vendorAssets()],
+  envDir: ENV_DIR,
+  plugins: [
+    react(),
+    tailwindcss(),
+    vendorAssets(),
+    contentSecurityPolicy(loadEnv(mode, ENV_DIR, 'VITE_')['VITE_API_URL']),
+  ],
   build: {
     sourcemap: true,
   },

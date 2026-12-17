@@ -46,6 +46,9 @@ describe('POST /analyze with a configured provider', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     const result = analysisResultSchema.parse(await response.json());
     expect(result.meta.promptInjection.detected).toBe(true);
     expect(fetchFn).toHaveBeenCalledOnce();
