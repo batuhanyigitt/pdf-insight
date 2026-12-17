@@ -232,6 +232,15 @@ describe('grounding', () => {
     expect(isAmountGrounded(999, candidates)).toBe(false);
   });
 
+  it('finds amounts split across a line break, as OCR text often has them', () => {
+    const ocr =
+      'abonament w wysokości 12\n300,00 PLN netto, a od 1 kwietnia 2027 r. w wysokości 13\n100,00 PLN';
+    const candidates = collectAmountCandidates(ocr);
+    expect(isAmountGrounded(12300, candidates)).toBe(true);
+    expect(isAmountGrounded(13100, candidates)).toBe(true);
+    expect(isAmountGrounded(1, candidates)).toBe(false);
+  });
+
   it('finds dates written numerically and with month names', () => {
     const mentions = collectDateMentions(text);
     expect(isDateGrounded('2026-03-12', mentions)).toBe(true);

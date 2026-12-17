@@ -34,15 +34,13 @@ function lastCall(fetchFn: ReturnType<typeof vi.fn<typeof fetch>>) {
 
 describe('Gemini provider', () => {
   it('sends the key in a header and the schema as responseJsonSchema', async () => {
-    const fetchFn = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        json({
-          candidates: [
-            { content: { parts: [{ text: '{"a":' }, { text: '1}' }] }, finishReason: 'STOP' },
-          ],
-        }),
-      );
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      json({
+        candidates: [
+          { content: { parts: [{ text: '{"a":' }, { text: '1}' }] }, finishReason: 'STOP' },
+        ],
+      }),
+    );
     const provider = createGeminiProvider({ apiKey: 'test-key', model: 'gemini-test', fetchFn });
 
     const text = await provider.generateJson(REQUEST);
@@ -65,15 +63,13 @@ describe('Gemini provider', () => {
   });
 
   it('skips thought parts', async () => {
-    const fetchFn = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        json({
-          candidates: [
-            { content: { parts: [{ text: 'thinking...', thought: true }, { text: '{}' }] } },
-          ],
-        }),
-      );
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      json({
+        candidates: [
+          { content: { parts: [{ text: 'thinking...', thought: true }, { text: '{}' }] } },
+        ],
+      }),
+    );
     const provider = createGeminiProvider({ apiKey: 'k', model: 'm', fetchFn });
     expect(await provider.generateJson(REQUEST)).toBe('{}');
   });

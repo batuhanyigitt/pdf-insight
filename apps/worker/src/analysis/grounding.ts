@@ -29,6 +29,21 @@ const MONEY_FORMAT = /[.,]\d{2}$|\d[ \u00a0\u202f.,]\d{3}/;
 export function collectAmountCandidates(text: string): Set<number> {
   const candidates = new Set<number>();
   const folded = foldText(text);
+  addAmountCandidates(folded, candidates);
+  // A line break can split an amount ("12\n300,00 PLN" in OCR text or a wrapped line);
+  // the joined reading is added next to the original one.
+  const joined = folded.replace(WRAPPED_NUMBER, '$1 $2');
+  if (joined !== folded) {
+    addAmountCandidates(joined, candidates);
+  }
+  return candidates;
+}
+
+/** A 1–3 digit group at the end of a line followed by a 3-digit group at the start of the next. */
+const WRAPPED_NUMBER =
+  /(\b\d{1,3})[ \t]*\n[ \t]*(\d{3}(?:[ \u00a0\u202f.,]\d{3})*(?:[.,]\d{1,2})?\b)/g;
+
+function addAmountCandidates(folded: string, candidates: Set<number>): void {
   for (const match of folded.matchAll(NUMBER_TOKEN)) {
     const token = match[0];
     const after = folded.slice(match.index + token.length, match.index + token.length + 24);
@@ -49,7 +64,6 @@ export function collectAmountCandidates(text: string): Set<number> {
       }
     }
   }
-  return candidates;
 }
 
 export function isAmountGrounded(value: number, candidates: ReadonlySet<number>): boolean {
