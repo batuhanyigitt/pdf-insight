@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "pdf-insight-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "minify": true,
+  "upload_source_maps": true,
+  "send_metrics": false,
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    // Comma-separated origins allowed by CORS: GitHub Pages and local Vite (dev, preview).
+    "ALLOWED_ORIGINS": "https://batuhanyigitt.github.io,http://localhost:5173,http://localhost:4173",
+  },
+  // Secrets are never stored here. Set them with: npx wrangler secret put LLM_API_KEY
+}
