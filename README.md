@@ -137,8 +137,8 @@ pdf-insight/
     reducerze (`lib/workflow.ts`, testy jednostkowe). Każdy wybór pliku to osobne „uruchomienie”,
     więc spóźniona odpowiedź nie nadpisze nowszego dokumentu; analizę można anulować i ponowić
     bez ponownego odczytu PDF.
-12. **Dostawca LLM za wspólnym interfejsem.** Gemini (domyślnie), dowolne API zgodne z OpenAI
-    (np. Mistral) albo Workers AI – wybór jedną zmienną `LLM_PROVIDER`. Prompt, walidacja,
+12. **Dostawca LLM za wspólnym interfejsem.** Gemini, dowolne API zgodne z OpenAI
+    (np. Mistral) albo Workers AI (domyślnie) – wybór jedną zmienną `LLM_PROVIDER`. Prompt, walidacja,
     ponowienie i weryfikacja danych nie zależą od dostawcy. Każdy dostawca dostaje schemat JSON
     w trybie wyjścia strukturalnego, a i tak decyduje walidacja Zod.
 13. **Ochrona przed prompt injection w kilku warstwach** – szczegóły w
@@ -333,12 +333,10 @@ npm run dev
 
 ## Konfiguracja dostawcy AI
 
-**Rekomendacja: Gemini API, model `gemini-3.5-flash-lite`, z włączonym rozliczaniem (płatny
-poziom).** Model obsługuje wyjście JSON ze schematem, jest szybki, dobrze radzi sobie z polskim
-i ma duże okno kontekstu (cały dokument testowy w jednym wywołaniu). Płatny poziom jest
-potrzebny, bo warunki Gemini API dopuszczają w aplikacjach dla użytkowników z EOG tylko usługi
-płatne, a dane z darmowego poziomu mogą służyć do ulepszania produktów Google. Koszt analizy
-dokumentu testowego to ułamek centa (ok. 7 tys. tokenów wejścia, 1–2 tys. wyjścia).
+Publiczne demo korzysta z **Cloudflare Workers AI** przez powiązanie `AI` w
+`apps/worker/wrangler.jsonc`. Nie wymaga klucza Gemini. Obowiązuje dzienny limit konta.
+
+**Opcjonalnie Gemini** — ustaw `LLM_PROVIDER=gemini` w sekcji `vars` i wykonaj poniższe kroki.
 
 1. W [Google AI Studio](https://aistudio.google.com/apikey) utwórz klucz API i włącz
    rozliczanie w powiązanym projekcie Google Cloud. Ustaw alert budżetu (np. 5 USD).
@@ -357,13 +355,13 @@ dokumentu testowego to ułamek centa (ok. 7 tys. tokenów wejścia, 1–2 tys. w
 **Alternatywy** (bez zmian w kodzie, tylko konfiguracja w `wrangler.jsonc`):
 
 - **Workers AI** (bez klucza, darmowy dzienny limit Cloudflare): `LLM_PROVIDER=workers-ai`,
-  odkomentuj `"ai": { "binding": "AI" }`. Domyślny model: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+  pozostaw `"ai": { "binding": "AI" }`. Domyślny model: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
   Mniejsze okno kontekstu, więc dłuższe dokumenty są analizowane w częściach.
 - **API zgodne z OpenAI** (np. Mistral, OpenAI): `LLM_PROVIDER=openai`,
   `LLM_BASE_URL=https://api.mistral.ai/v1` (tylko HTTPS), `LLM_MODEL=<model>`
   i sekret `LLM_API_KEY`.
 
-Klucz nigdy nie trafia do frontendu, repozytorium ani logów. Bez klucza `/analyze` zwraca
+Klucz nigdy nie trafia do frontendu, repozytorium ani logów. Bez wymaganej konfiguracji `/analyze` zwraca
 `AI_NOT_CONFIGURED`, a interfejs pokazuje odpowiedni komunikat.
 
 ## Zmienne środowiskowe
@@ -373,7 +371,7 @@ Klucz nigdy nie trafia do frontendu, repozytorium ani logów. Bez klucza `/analy
 | `VITE_API_URL`           | `.env.local` lokalnie, zmienna repozytorium GitHub w CI         | Publiczny adres Workera. Trafia do bundla przeglądarki – **nigdy nie zawiera sekretów**. |
 | `BASE_PATH`              | ustawiana automatycznie w CI                                    | Ścieżka GitHub Pages (`/<repo>/`).                                                       |
 | `ALLOWED_ORIGINS`        | `apps/worker/wrangler.jsonc` (`vars`), lokalnie `.dev.vars`     | Lista domen dopuszczonych przez CORS, oddzielona przecinkami.                            |
-| `LLM_PROVIDER`           | `apps/worker/wrangler.jsonc` (`vars`)                           | `gemini` (domyślnie), `openai` (API zgodne z OpenAI) lub `workers-ai`.                   |
+| `LLM_PROVIDER`           | `apps/worker/wrangler.jsonc` (`vars`)                           | `gemini`, `openai` (API zgodne z OpenAI) lub `workers-ai` (domyślnie).                   |
 | `LLM_MODEL`              | `apps/worker/wrangler.jsonc` (`vars`)                           | Nazwa modelu; puste = domyślny model dostawcy.                                           |
 | `LLM_BASE_URL`           | `apps/worker/wrangler.jsonc` (`vars`)                           | Tylko dla `openai`: adres API (wymagane HTTPS).                                          |
 | `LLM_MAX_CHARS_PER_CALL` | `apps/worker/wrangler.jsonc` (`vars`), opcjonalnie              | Maks. znaków tekstu w jednym wywołaniu (domyślnie 150 000 / 60 000 / 30 000).            |
@@ -465,7 +463,7 @@ Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
 
 ## Znane ograniczenia
 
-- Analiza wymaga skonfigurowanego dostawcy AI; bez klucza Worker zwraca `AI_NOT_CONFIGURED`.
+- Analiza wymaga skonfigurowanego dostawcy AI; bez konfiguracji Worker zwraca `AI_NOT_CONFIGURED`.
   Jakość wyników AI została sprawdzona na symulowanych odpowiedziach modelu i na prawdziwym
   tekście PDF-a testowego; ostateczna jakość podsumowania zależy od wybranego modelu.
 - OCR obejmuje do 8 stron-skanów na dokument i może mylić znaki (np. pieczęcie, podpisy);
