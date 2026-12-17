@@ -1,31 +1,27 @@
-import { Download, FileUp, ScanText, Sparkles, type LucideIcon } from 'lucide-react';
-
 import { pl } from '../../i18n/pl';
 
-const STEP_ICONS: readonly LucideIcon[] = [FileUp, ScanText, Sparkles, Download];
-
+/** The four steps of the flow from the brief; numbered because they are a real sequence. */
 export function HowItWorks() {
   return (
     <section aria-labelledby="steps-title">
-      <h2 id="steps-title" className="text-lg font-semibold">
-        {pl.steps.title}
+      <h2 id="steps-title" className="type-heading text-lg">
+        {pl.home.stepsTitle}
       </h2>
-      <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {pl.steps.items.map((step, index) => {
-          const Icon = STEP_ICONS[index] ?? Sparkles;
-          return (
-            <li key={step.title} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center gap-2">
-                <Icon className="size-5 text-brand-700" aria-hidden="true" />
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                  {pl.steps.stepLabel} {index + 1}
-                </span>
-              </div>
-              <h3 className="mt-2 font-medium">{step.title}</h3>
-              <p className="mt-1 text-sm text-slate-600">{step.description}</p>
-            </li>
-          );
-        })}
+      <ol className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+        {pl.home.steps.map((step, index) => (
+          <li key={step.title} className="flex gap-4">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink text-sm font-semibold tabular-nums"
+            >
+              {index + 1}
+            </span>
+            <div>
+              <h3 className="font-semibold">{step.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-graphite">{step.description}</p>
+            </div>
+          </li>
+        ))}
       </ol>
     </section>
   );
