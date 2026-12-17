@@ -14,10 +14,12 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@pdf-insight/shared": "^0.1.0",
+    "@tesseract.js-data/pol": "^1.0.0",
     "lucide-react": "^1.94.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

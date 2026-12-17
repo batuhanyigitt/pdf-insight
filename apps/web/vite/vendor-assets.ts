@@ -6,64 +6,82 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 
 /**
- * Serves the PDF.js runtime assets (CMaps, standard fonts, ICC profiles, image decoders)
- * from the app's own origin: in development through a middleware, in production as build
- * assets under `<base>/pdfjs/`. No CDN, so the app works offline and under any base path.
+ * Serves runtime files of third-party libraries from the app's own origin: in development
+ * through a middleware, in production as build assets. No CDN is involved, so the app works
+ * under any base path (GitHub Pages: /<repo>/) and documents never touch a third party.
+ *
+ * - pdfjs/: PDF.js CMaps, standard fonts, ICC profiles and image decoders.
+ * - ocr/:   Tesseract worker, WebAssembly cores (LSTM engine only) and Polish language data,
+ *           loaded only when a scanned page needs OCR (F-10).
  */
-const URL_PREFIX = 'pdfjs';
-const ASSET_DIRECTORIES = ['cmaps', 'standard_fonts', 'iccs', 'wasm'];
+const require = createRequire(import.meta.url);
+const packageRoot = (name: string) => path.dirname(require.resolve(`${name}/package.json`));
+
+const PDFJS_DIRECTORIES = ['cmaps', 'standard_fonts', 'iccs', 'wasm'];
 /** QuickJS is PDF.js' scripting engine; scripting stays disabled, so it is not shipped. */
-const EXCLUDED_PREFIX = 'quickjs';
+const PDFJS_EXCLUDED_PREFIX = 'quickjs';
+
+const TESSERACT_CORES = [
+  'tesseract-core-lstm.wasm.js',
+  'tesseract-core-simd-lstm.wasm.js',
+  'tesseract-core-relaxedsimd-lstm.wasm.js',
+];
 
 const CONTENT_TYPES: Record<string, string> = {
   '.wasm': 'application/wasm',
   '.js': 'text/javascript',
   '.ttf': 'font/ttf',
+  '.gz': 'application/gzip',
 };
 
-const pdfjsRoot = path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
+/** Public path (relative to the base) → absolute file path. */
+async function buildManifest(): Promise<Map<string, string>> {
+  const manifest = new Map<string, string>();
 
-async function listAssets(): Promise<{ directory: string; file: string }[]> {
-  const assets: { directory: string; file: string }[] = [];
-  for (const directory of ASSET_DIRECTORIES) {
-    for (const file of await readdir(path.join(pdfjsRoot, directory))) {
-      if (!file.startsWith(EXCLUDED_PREFIX)) {
-        assets.push({ directory, file });
+  const pdfjs = packageRoot('pdfjs-dist');
+  for (const directory of PDFJS_DIRECTORIES) {
+    for (const file of await readdir(path.join(pdfjs, directory))) {
+      if (!file.startsWith(PDFJS_EXCLUDED_PREFIX)) {
+        manifest.set(`pdfjs/${directory}/${file}`, path.join(pdfjs, directory, file));
       }
     }
   }
-  return assets;
+
+  manifest.set(
+    'ocr/worker.min.js',
+    path.join(packageRoot('tesseract.js'), 'dist', 'worker.min.js'),
+  );
+  const core = packageRoot('tesseract.js-core');
+  for (const file of TESSERACT_CORES) {
+    manifest.set(`ocr/core/${file}`, path.join(core, file));
+  }
+  manifest.set(
+    'ocr/lang/pol.traineddata.gz',
+    path.join(packageRoot('@tesseract.js-data/pol'), '4.0.0_best_int', 'pol.traineddata.gz'),
+  );
+
+  return manifest;
 }
 
-async function serveAsset(
-  urlPrefix: string,
+async function serve(
+  manifest: Promise<Map<string, string>>,
+  base: string,
   request: IncomingMessage,
   response: ServerResponse,
   next: () => void,
 ): Promise<void> {
   const url = (request.url ?? '').split('?')[0] ?? '';
-  if (!url.startsWith(urlPrefix)) {
-    next();
-    return;
-  }
-  const [directory = '', file = '', ...rest] = decodeURIComponent(
-    url.slice(urlPrefix.length),
-  ).split('/');
-  const isSafe =
-    ASSET_DIRECTORIES.includes(directory) &&
-    file.length > 0 &&
-    rest.length === 0 &&
-    !file.includes('..') &&
-    !file.startsWith(EXCLUDED_PREFIX);
-  if (!isSafe) {
+  // Exact lookup in the manifest: nothing outside the listed files can be served.
+  const filePath = url.startsWith(base) ? (await manifest).get(url.slice(base.length)) : undefined;
+  if (filePath === undefined) {
     next();
     return;
   }
   try {
-    const data = await readFile(path.join(pdfjsRoot, directory, file));
+    const data = await readFile(filePath);
     response.setHeader(
       'Content-Type',
-      CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
+      CONTENT_TYPES[path.extname(filePath)] ?? 'application/octet-stream',
     );
     response.end(data);
   } catch {
@@ -71,22 +89,18 @@ async function serveAsset(
   }
 }
 
-export function pdfjsAssets(): Plugin {
+export function vendorAssets(): Plugin {
+  const manifest = buildManifest();
   return {
-    name: 'pdf-insight:pdfjs-assets',
+    name: 'pdf-insight:vendor-assets',
     configureServer(server) {
-      const urlPrefix = `${server.config.base}${URL_PREFIX}/`;
       server.middlewares.use((request, response, next) => {
-        void serveAsset(urlPrefix, request, response, next);
+        void serve(manifest, server.config.base, request, response, next);
       });
     },
     async generateBundle() {
-      for (const { directory, file } of await listAssets()) {
-        this.emitFile({
-          type: 'asset',
-          fileName: `${URL_PREFIX}/${directory}/${file}`,
-          source: await readFile(path.join(pdfjsRoot, directory, file)),
-        });
+      for (const [fileName, filePath] of await manifest) {
+        this.emitFile({ type: 'asset', fileName, source: await readFile(filePath) });
       }
     },
   };

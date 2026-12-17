@@ -2,6 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    // Lets vite.config.ts import its plugin with the .ts extension, which Node's native
+    // TypeScript support (Vite's upcoming default config loader) requires.
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
   "include": ["vite.config.ts", "vite"]

@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-import { pdfjsAssets } from './vite/pdfjs-assets';
+import { vendorAssets } from './vite/vendor-assets.ts';
 
 /**
  * GitHub Pages serves the app from `/<repository>/`. CI passes the repository name through
@@ -18,7 +18,7 @@ export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview === true ? resolveBasePath(process.env['BASE_PATH']) : '/',
   // One .env / .env.example at the repository root serves the whole monorepo.
   envDir: '../..',
-  plugins: [react(), tailwindcss(), pdfjsAssets()],
+  plugins: [react(), tailwindcss(), vendorAssets()],
   build: {
     sourcemap: true,
   },
