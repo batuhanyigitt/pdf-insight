@@ -4,5 +4,6 @@ export function foldText(text: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
-    .replace(/ł/g, 'l');
+    .replace(/ł/g, 'l')
+    .replace(/ı/g, 'i');
 }
