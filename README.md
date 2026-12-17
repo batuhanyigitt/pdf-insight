@@ -4,7 +4,7 @@
 
 Aplikacja webowa, która wczytuje plik PDF, tworzy jego krótkie podsumowanie i zamienia treść
 w uporządkowane dane JSON. Frontend działa na GitHub Pages, a wywołania AI przechodzą przez
-Cloudflare Worker, który przechowuje klucz API.
+Cloudflare Worker z powiązaniem Workers AI. Publiczne demo nie wymaga klucza od użytkownika.
 
 Wszystkie punkty MUST, SHOULD i COULD z briefu są zaimplementowane (F-01–F-10). Analiza
 wymaga skonfigurowanego dostawcy AI – zob. [Konfiguracja dostawcy AI](#konfiguracja-dostawcy-ai);
@@ -422,7 +422,7 @@ Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
 
 ## Testy i jakość kodu
 
-- **Vitest – 286 testów** w trzech projektach: `shared` (schematy, walidatory ISO, licznik zdań),
+- **Vitest – 288 testów** w trzech projektach: `shared` (schematy, walidatory ISO, licznik zdań),
   `worker` (routing, CORS, nagłówki bezpieczeństwa, limity żądań i rozmiaru, kody błędów, filtr
   prompt injection z 20 wariantami ataków i przypadkami fałszywych alarmów, wykrywanie języka,
   prompty, ponowienie przy błędnej odpowiedzi, podział na części, weryfikacja kwot i dat,
@@ -437,7 +437,7 @@ Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
 
 | Obszar                         | Wynik                                                                                                                                                                                                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript, ESLint, Vitest     | 0 błędów, 0 ostrzeżeń, 286/286 testów                                                                                                                                                                                                                    |
+| TypeScript, ESLint, Vitest     | 0 błędów, 0 ostrzeżeń, 288/288 testów                                                                                                                                                                                                                    |
 | Zależności                     | `npm audit`: 0 podatności                                                                                                                                                                                                                                |
 | Sekrety                        | brak kluczy w drzewie, w historii Git i w buildzie (skan wzorców kluczy Google, OpenAI, GitHub, Slack, kluczy prywatnych)                                                                                                                                |
 | Odczyt PDF (build produkcyjny) | poprawny komunikat dla: pliku innego niż PDF, pliku > 10 MB, PDF z hasłem, uszkodzonego PDF, pustych stron, zbyt krótkiego tekstu; poprawny odczyt: faktura EN, 60 stron (223 KB żądania), skan bez warstwy tekstowej (OCR), PDF testowy (OCR strony 11) |
@@ -448,24 +448,24 @@ Domena demo (`https://batuhanyigitt.github.io`) jest już w `ALLOWED_ORIGINS`.
 
 ## Zakres funkcjonalny
 
-| ID   | Priorytet | Wymaganie                          | Status          |
-| ---- | --------- | ---------------------------------- | --------------- |
-| F-01 | MUST      | Wgrywanie PDF (drag & drop, 10 MB) | gotowe          |
-| F-02 | MUST      | Odczyt tekstu (PDF.js)             | gotowe          |
-| F-03 | MUST      | Podsumowanie 3–5 zdań              | gotowe          |
-| F-04 | MUST      | Dane strukturalne + walidacja      | gotowe          |
-| F-05 | MUST      | Widok, podgląd i eksport JSON      | gotowe          |
-| F-06 | MUST      | Stany: ładowanie, błąd, pusty      | gotowe          |
-| F-07 | MUST      | Publiczne demo na GitHub Pages     | pipeline gotowy |
-| F-08 | SHOULD    | Długie dokumenty (fragmenty)       | gotowe          |
-| F-09 | SHOULD    | Historia analiz (lokalnie)         | gotowe          |
-| F-10 | COULD     | OCR skanów                         | gotowe          |
+| ID   | Priorytet | Wymaganie                          | Status |
+| ---- | --------- | ---------------------------------- | ------ |
+| F-01 | MUST      | Wgrywanie PDF (drag & drop, 10 MB) | gotowe |
+| F-02 | MUST      | Odczyt tekstu (PDF.js)             | gotowe |
+| F-03 | MUST      | Podsumowanie 3–5 zdań              | gotowe |
+| F-04 | MUST      | Dane strukturalne + walidacja      | gotowe |
+| F-05 | MUST      | Widok, podgląd i eksport JSON      | gotowe |
+| F-06 | MUST      | Stany: ładowanie, błąd, pusty      | gotowe |
+| F-07 | MUST      | Publiczne demo na GitHub Pages     | gotowe |
+| F-08 | SHOULD    | Długie dokumenty (fragmenty)       | gotowe |
+| F-09 | SHOULD    | Historia analiz (lokalnie)         | gotowe |
+| F-10 | COULD     | OCR skanów                         | gotowe |
 
 ## Znane ograniczenia
 
 - Analiza wymaga skonfigurowanego dostawcy AI; bez konfiguracji Worker zwraca `AI_NOT_CONFIGURED`.
-  Jakość wyników AI została sprawdzona na symulowanych odpowiedziach modelu i na prawdziwym
-  tekście PDF-a testowego; ostateczna jakość podsumowania zależy od wybranego modelu.
+  Test integracyjny objął odczyt PDF, OCR, wywołanie publicznego API Workers AI i walidację JSON.
+  Wynik może się różnić między wywołaniami. Czas zależy od urządzenia, sieci i obciążenia modelu.
 - OCR obejmuje do 8 stron-skanów na dokument i może mylić znaki (np. pieczęcie, podpisy);
   wynik oznacza takie strony i zaleca porównanie z oryginałem. Strony powyżej limitu są
   wymieniane w `meta.pagesWithoutText`.

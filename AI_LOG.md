@@ -12,6 +12,15 @@ etapie prac.
 | Przeglądarka headless (Chrome + Playwright)        | Zrzuty ekranu zbudowanej aplikacji (1280 px i 360 px), kontrola błędów w konsoli i obsługi klawiatury.                                           |
 | axe-core, actionlint, qpdf, ReportLab, ImageMagick | Audyt przed oddaniem: dostępność (WCAG 2.1 AA), składnia workflow, generowanie nietypowych PDF-ów (z hasłem, uszkodzony, pusty, skan, 60 stron). |
 
+## Weryfikacja wdrożenia z Codex (OpenAI)
+
+Codex pomógł skonfigurować GitHub Pages i Cloudflare Workers AI oraz sprawdzić publiczne API.
+W pierwszej próbie model zwrócił poprawny strukturalnie JSON, ale pominął tytuł i kwoty.
+Po doprecyzowaniu instrukcji ekstrakcji model uwzględnił wynagrodzenie i stawki z aneksu.
+W kolejnej próbie faktura z załącznika wpłynęła na klasyfikację całego dokumentu.
+Worker koryguje taką klasyfikację tylko wtedy, gdy tytuł umowy zgadza się z nagłówkiem
+na początku tekstu. Dwa testy regresji obejmują umowę z fakturą i fakturę powołującą się na umowę.
+
 ## Zasady pracy z AI
 
 - Kod trafia do repozytorium dopiero po automatycznej weryfikacji (`npm run check`: lint,

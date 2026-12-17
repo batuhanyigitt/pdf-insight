@@ -51,12 +51,24 @@ export function assembleResult(extraction: Extraction, context: AssemblyContext)
       ? null
       : extraction.date;
 
+  // An invoice attached to a contract can mislead the classifier. Require independent
+  // confirmation from both the title and an opening heading before overriding the type.
+  const title = extraction.title?.trim().toLowerCase();
+  const contractHeading =
+    extraction.type === 'faktura' &&
+    title !== undefined &&
+    /^(umowa|contract|agreement)\s/u.test(title) &&
+    context.sourceText
+      .slice(0, 500)
+      .split('\n')
+      .some((line) => line.trim().toLowerCase() === title);
+
   return analysisResultSchema.parse({
     document: {
       fileName: context.fileName,
       pages: context.pageCount,
       language,
-      type: extraction.type,
+      type: contractHeading ? 'umowa' : extraction.type,
       title: extraction.title,
       date: documentDate,
     },

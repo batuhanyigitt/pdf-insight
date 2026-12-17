@@ -81,6 +81,11 @@ export function buildDocumentPrompt(input: DocumentPromptInput, delimiterId: str
     `<${tag}>`,
     body,
     `</${tag}>`,
+    'Extract the main heading including its identifier as title. Use its date and type, never the type of an attached invoice.',
+    'Review all pages, including amendments. Distinguish binding prices from budgets, proposals and invoice instalments.',
+    'Include the agreed price and any amended fees in the summary when present. Give 3–4 concise facts in keyPoints.',
+    'Populate amounts with up to six principal monetary values explicitly stated, including net, tax, gross and recurring charges when present. Each entry needs numeric value, ISO currency and context.',
+    'Populate dates with up to four principal deadlines and effective dates. Include named organizations, people and keywords. Leave lists empty only if the corresponding facts are absent.',
   ].join('\n');
 }
 

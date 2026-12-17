@@ -38,6 +38,23 @@ describe('extraction JSON Schema', () => {
 });
 
 describe('analyzeDocument', () => {
+  it.each([
+    ['UMOWA SERWISOWA NR 9\nZałącznik: faktura VAT', 'umowa'],
+    ['FAKTURA VAT\nPodstawa płatności: umowa serwisowa nr 9', 'faktura'],
+  ])(
+    'checks the opening heading before correcting an invoice classification: %s',
+    async (text, expected) => {
+      const provider = new FakeProvider([
+        validExtraction({ type: 'faktura', title: 'Umowa serwisowa nr 9' }),
+      ]);
+      const result = await analyzeDocument(
+        contractRequest({ pageCount: 1, pages: [{ pageNumber: 1, text }] }),
+        { provider, maxCharsPerCall: 50000 },
+      );
+      expect(result.document.type).toBe(expected);
+    },
+  );
+
   it('removes the injected instruction before the model sees the document', async () => {
     const provider = new FakeProvider([validExtraction()]);
     const result = await analyzeDocument(contractRequest(), {
