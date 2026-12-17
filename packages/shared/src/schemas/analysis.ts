@@ -71,6 +71,18 @@ export const analysisMetaSchema = z.object({
   pagesWithoutText: z.array(z.int().min(1)).max(LIMITS.maxPages),
   /** True when the text had to be shortened to fit the analysis limits. */
   truncated: z.boolean(),
+  /** Since 1.1.0: pages whose text was recognised with OCR (scans); worth checking against the original. */
+  ocrPages: z.array(z.int().min(1)).max(LIMITS.maxPages),
+  /**
+   * Since 1.1.0: text addressed to an AI system (prompt injection) found in the document.
+   * Such text is removed before the analysis and never influences the result.
+   */
+  promptInjection: z.object({
+    detected: z.boolean(),
+    pages: z.array(z.int().min(1)).max(LIMITS.maxPages),
+  }),
+  /** Since 1.1.0: number of parts a long document was split into for the analysis (F-08). */
+  chunks: z.int().min(1),
 });
 
 export const analysisResultSchema = z.object({

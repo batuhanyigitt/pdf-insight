@@ -186,7 +186,7 @@ describe('analysisResultSchema', () => {
       expect(issuePaths({ ...input, meta: { ...input.meta, schemaVersion: '0.9.0' } })).toEqual([
         'meta.schemaVersion',
       ]);
-      expect(SCHEMA_VERSION).toBe('1.0.0');
+      expect(SCHEMA_VERSION).toBe('1.1.0');
     });
 
     it('rejects a timestamp that is not ISO 8601', () => {

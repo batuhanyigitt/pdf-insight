@@ -22,6 +22,8 @@ export const analyzeRequestSchema = z
     fileName: textSchema(TEXT_LIMITS.fileName),
     pageCount: z.int().min(1).max(LIMITS.maxPages),
     pages: z.array(pageTextSchema).min(1).max(LIMITS.maxPages),
+    /** Pages whose text comes from OCR in the browser instead of the PDF text layer. */
+    ocrPages: z.array(z.int().min(1).max(LIMITS.maxPages)).max(LIMITS.maxPages).optional(),
   })
   .superRefine((request, context) => {
     const seen = new Set<number>();

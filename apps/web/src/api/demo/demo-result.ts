@@ -67,5 +67,8 @@ export const DEMO_RESULT: AnalysisResult = {
     model: 'demo',
     pagesWithoutText: [],
     truncated: false,
+    ocrPages: [],
+    promptInjection: { detected: false, pages: [] },
+    chunks: 1,
   },
 };

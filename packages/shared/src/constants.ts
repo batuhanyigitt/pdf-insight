@@ -2,7 +2,7 @@
  * Version of the public JSON contract returned by the API (see `analysisResultSchema`).
  * Bump the major version whenever a field is removed or changes meaning.
  */
-export const SCHEMA_VERSION = '1.0.0';
+export const SCHEMA_VERSION = '1.1.0';
 
 /** Allowed values of `document.type` (brief, section 04). */
 export const DOCUMENT_TYPES = ['faktura', 'umowa', 'oferta', 'raport', 'inne'] as const;
